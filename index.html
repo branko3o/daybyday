@@ -47,6 +47,7 @@
     <textarea id="text" placeholder="what happened today?"></textarea>
     <label>add pictures <input id="pics" type="file" accept="image/*" multiple></label>
     <button id="saveBtn">save entry</button>
+    <button id="cancel" hidden>cancel editing</button>
 
     <h2>our calendar</h2>
     <div class="nav"><button id="prev">&lt;&lt;</button><b id="month"></b><button id="next">&gt;&gt;</button></div>
@@ -55,6 +56,7 @@
 
     <h2>goals for 2027</h2>
     <input id="goal" placeholder="new goal">
+    <label>date (optional) <input id="goalDay" type="date"></label>
     <button id="goalBtn">add goal</button>
     <div id="goals"></div>
 
@@ -71,7 +73,7 @@ const EMAIL = "us@ourdays.example";
 const NAMES = ["branko", "ipek"];
 
 const $ = id => document.getElementById(id);
-let data = { entries: [], goals: [] }, picked, shown = new Date();
+let editing = null, data = { entries: [], goals: [] }, picked, shown = new Date();
 
 async function run(query) {
   const { data, error } = await query;
@@ -114,6 +116,7 @@ function draw() {
     const day = iso(new Date(y, m, d));
     const b = el("button", String(d));
     if (data.entries.some(e => e.day === day)) b.className = "has";
+    if (data.goals.some(g => g.day === day)) { b.textContent = d + " ★"; b.classList.add("has"); }
     if (day === picked) b.classList.add("sel");
     b.onclick = () => { picked = $("day").value = day; draw(); };
     cells.push(b);
@@ -129,9 +132,22 @@ function draw() {
       img.src = src; img.alt = "diary picture";
       box.append(img);
     }
+    const edit = el("button", "edit");
+    edit.onclick = () => {
+      editing = e.id;
+      $("who").value = e.who; $("day").value = e.day;
+      $("mood").value = e.mood || ""; $("text").value = e.body || "";
+      $("pics").value = "";
+      $("saveBtn").textContent = "save changes";
+      $("cancel").hidden = false;
+      $("text").scrollIntoView(); $("text").focus();
+    };
+    box.append(edit);
     return box;
   }));
   if (!list.length) $("entries").append(el("p", "no entries on this day."));
+  for (const g of data.goals.filter(g => g.day === picked))
+    $("entries").append(el("div", (g.done ? "✔ done: " : "★ goal: ") + g.title, "box"));
 
   $("goals").replaceChildren(...data.goals.map(g => {
     const box = el("div", "", g.done ? "box done" : "box");
@@ -147,7 +163,24 @@ function draw() {
       g.notes = notes.value;
       $("note").textContent = "notes saved.";
     };
-    box.append(tick, el("b", g.title), notes);
+    const date = el("input");
+    date.type = "date";
+    date.value = g.day || "";
+    date.onchange = async () => { await run(db.from("goals").update({ day: date.value || null }).eq("id", g.id)); load(); };
+    const edit = el("button", "edit name");
+    edit.onclick = async () => {
+      const title = prompt("new goal name", g.title)?.trim();
+      if (!title) return;
+      await run(db.from("goals").update({ title }).eq("id", g.id));
+      load();
+    };
+    const del = el("button", "delete");
+    del.onclick = async () => {
+      if (!confirm("delete this goal?")) return;
+      await run(db.from("goals").delete().eq("id", g.id));
+      load();
+    };
+    box.append(tick, el("b", g.title), date, notes, edit, del);
     return box;
   }));
 }
@@ -162,16 +195,25 @@ $("loginBtn").onclick = async () => {
   load();
 };
 $("refresh").onclick = load;
+function stopEditing() {
+  editing = null;
+  $("saveBtn").textContent = "save entry";
+  $("cancel").hidden = true;
+}
+$("cancel").onclick = () => { stopEditing(); $("mood").value = $("text").value = $("pics").value = ""; };
 $("prev").onclick = () => { shown = new Date(shown.getFullYear(), shown.getMonth() - 1, 1); draw(); };
 $("next").onclick = () => { shown = new Date(shown.getFullYear(), shown.getMonth() + 1, 1); draw(); };
 
 $("saveBtn").onclick = async () => {
   const files = [...$("pics").files];
-  if (!$("day").value || (!$("text").value.trim() && !files.length)) return;
+  if (!$("day").value || (!$("text").value.trim() && !files.length && !editing)) return;
   $("saveBtn").disabled = true;
   try {
     const pics = await Promise.all(files.map(shrink));
-    await run(db.from("entries").insert({ who: $("who").value, day: $("day").value, mood: $("mood").value, body: $("text").value, pics }));
+    const row = { who: $("who").value, day: $("day").value, mood: $("mood").value, body: $("text").value };
+    if (!editing || pics.length) row.pics = pics;
+    await run(editing ? db.from("entries").update(row).eq("id", editing) : db.from("entries").insert(row));
+    stopEditing();
     picked = $("day").value;
     shown = new Date(picked + "T12:00");
     $("mood").value = $("text").value = $("pics").value = "";
@@ -182,8 +224,8 @@ $("saveBtn").onclick = async () => {
 
 $("goalBtn").onclick = async () => {
   if (!$("goal").value.trim()) return;
-  await run(db.from("goals").insert({ title: $("goal").value }));
-  $("goal").value = "";
+  await run(db.from("goals").insert({ title: $("goal").value, day: $("goalDay").value || null }));
+  $("goal").value = $("goalDay").value = "";
   load();
 };
 </script>

@@ -309,6 +309,14 @@
     outline-offset:2px;
   }
   #entries .comment .comment-delete { display:block; margin:2px 0 0 auto; padding:0; min-width:0; min-height:0; border:0; background:none; color:#9c1530; font-size:10px; text-decoration:underline; }
+  .goal-new { gap:6px; }
+  .goal-new input { min-width:0; }
+  .goal-new input { flex:1; width:auto; }
+  .row.goal-new #goalBtn { flex:none; width:auto; margin:0; padding-left:18px; padding-right:18px; }
+  #entries .box.unread .head::before { content:""; flex:none; width:8px; height:8px; border-radius:50%; background:#e0213f; }
+  #cal button.unread { box-shadow:0 0 0 2px #e0213f; }
+  /* edit and delete are plain links, red buttons are for main actions */
+  details div button, #entries .comment .comment-delete, #goals .goal-edit .goal-tools .goal-actions button { background:none; border:0; color:#9c1530; text-decoration:underline; }
 </style>
 </head>
 <body>
@@ -349,8 +357,7 @@
       </section>
       <section data-tab="bucket">
       <h2>bucket list</h2>
-      <input id="goal" placeholder="something to do together">
-      <button id="goalBtn">add</button>
+      <div class="row goal-new"><input id="goal" placeholder="something to do together"><button id="goalBtn">add</button></div>
       <div id="goals"></div>
     </section>
       <section data-tab="gallery">
@@ -443,7 +450,14 @@
 function initializeDiary() {
 // public push key (safe to publish)
 const VAPID_PUBLIC = "BARCohdW1xyQPWshBN4AK2Tfyyacv3GEQpX5okSEQnQsSw29xpPnuTo8T-b5oPYxrooKf7d3co99hzXYtbbWsyg";
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(e => console.warn("service worker:", e));
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(e => console.warn("service worker:", e));
+  navigator.serviceWorker.addEventListener("message", event => {
+    if (!event.data?.entry) return;
+    pendingEntry = event.data.entry;
+    if (!$("app").hidden) load("entries", "comments").catch(e => console.warn(e));
+  });
+}
 const NAMES = ["branko", "ipek"];
 // Keep the same project-specific session key used by the earlier versions.
 const AUTH_STORAGE_KEY = "sb-zxgcegovqphysprsgmkt-auth-token";
@@ -766,6 +780,7 @@ async function load(...tables) {
   draw();
   const failure = results.find(r => r.status === "rejected");
   if (failure) throw failure.reason;
+  if (pendingEntry) goPending();
 }
 function invalidatePhoto(id) {
   photoCache.delete(id);
@@ -931,7 +946,36 @@ function drawMemoryWalls() {
   right.replaceChildren(...rightItems);
   right.hidden = $("app").hidden || !rightItems.length;
 }
+const seenKey = () => "day-by-day:" + $("who").value + ":seen";
+let seen = null, pendingEntry = new URLSearchParams(location.search).get("entry");
+const unreadOf = e => [
+  ...(e.who === $("who").value ? [] : ["e" + e.id]),
+  ...comments.filter(c => c.entry_id === e.id && c.who !== $("who").value).map(c => "c" + c.id)
+].filter(k => seen && !seen.has(k));
+function saveSeen() { try { localStorage.setItem(seenKey(), JSON.stringify([...seen])); } catch {} }
+function initSeen() {
+  if (seen || !entriesReady) return;
+  try { const raw = localStorage.getItem(seenKey()); if (raw) seen = new Set(JSON.parse(raw)); } catch {}
+  // first visit on this device: everything already there counts as read
+  if (!seen) { seen = new Set([...entries.map(e => "e" + e.id), ...comments.map(c => "c" + c.id)]); saveSeen(); }
+}
+function markRead(e, box) {
+  const keys = unreadOf(e);
+  if (!keys.length) return;
+  keys.forEach(k => seen.add(k));
+  saveSeen();
+  box.classList.remove("unread");
+}
+// open the entry a notification was about
+function goPending() {
+  const entry = entries.find(e => String(e.id) === String(pendingEntry));
+  if (!entry || $("app").hidden) return;
+  pendingEntry = null;
+  history.replaceState(null, "", location.pathname);
+  openGalleryEntry(entry);
+}
 function draw() {
+  initSeen();
   const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const next = new Date(now.getFullYear(), now.getMonth() + (now.getDate() > 17 ? 1 : 0), 17);
   const days = Math.round((next - today) / 86400000);
@@ -963,6 +1007,7 @@ function draw() {
     const moods = entries.filter(e => e.day === day && MOUTHS[e.face]);
     if (moods.length) b.append(...moods.slice(0, 2).map(e => faceImg(e.face)));
     if (d === 17) { b.classList.add("anni"); b.title = "our anniversary"; }
+    if (entries.some(e => e.day === day && unreadOf(e).length)) b.classList.add("unread");
     if (day === picked) b.classList.add("sel");
     cells.push(b);
   }
@@ -1052,14 +1097,17 @@ function draw() {
     const info = el("div", "", "info");
     box.append(info);
     box.classList.add("entry");
-    if (!opened.has(e.id)) box.classList.add("closed");
+    if (!opened.has(e.id)) {
+      box.classList.add("closed");
+      if (unreadOf(e).length) box.classList.add("unread");
+    } else markRead(e, box);
     box.tabIndex = 0;
     const card = {entry:e,box,photos:photoHolder,info,commentCount:n,renderedPics:null};
     activeCards.set(e.id,card);
     paintEntryPhotos(card);
     const flip = () => {
       if (box.classList.toggle("closed")) opened.delete(e.id);
-      else { opened.add(e.id); paintEntryPhotos(card); schedulePhotos(); }
+      else { opened.add(e.id); markRead(e, box); paintEntryPhotos(card); schedulePhotos(); }
     };
     box.onclick = ev => { if (!ev.target.closest("button, input, details, label, img.thumb") && !String(getSelection())) flip(); };
     box.onkeydown = ev => { if (ev.key === "Enter" && ev.target === box) flip(); };
@@ -1185,8 +1233,10 @@ function draw() {
       remove.setAttribute("aria-label", "remove " + item.t);
       row.append(label);
       const date = dateFor(item); if (date) row.append(date);
-      const edit = button("edit", () => editWish(item));
-      edit.disabled = wishBusy;
+      const edit = button("edit", () => {
+        const t = prompt("new name", item.t)?.trim();
+        if (t) save(items.map((i, k) => k === n ? { ...i, t } : i), 0);
+      });
       row.append(menu(edit, remove));
       tools.append(row);
     });

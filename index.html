@@ -64,8 +64,6 @@
     body { padding:6px; font-size:15px; }
     input, textarea, select { font-size:16px; }
     button, summary { min-height:40px; min-width:40px; }
-    #cal, .nav { max-width:none; }
-    #cal button { min-width:0; min-height:40px; }
     #saveBtn, #goalBtn { width:100%; }
     img.thumb { height:auto; width:100%; }
     #gallery { display:grid; grid-template-columns:repeat(3,1fr); }
@@ -93,21 +91,19 @@
   .head small { margin-left:auto; font-size:10px; font-weight:normal; color:#96787c; }
   .head details { float:none; margin:0; }
   .head > details:not(small + details) { margin-left:auto; }
-  #cal, .nav { max-width:none; }
-  .nav { margin-bottom:8px; }
-  #month { font:bold 17px Georgia,serif; color:#740b20; }
-  .nav button { width:36px; height:32px; }
-  #cal { gap:4px; }
-  #cal > b { font-size:11px; color:#96787c; padding-bottom:2px; }
-  #cal button { aspect-ratio:1; min-height:0; min-width:0; display:block; line-height:1.2; background:#f6ebe6; border:0; border-radius:8px; color:#2b0b10; }
-  #cal button.has { background:#9c1530; color:#fff; }
-  #cal button.today { box-shadow:inset 0 0 0 2px #9c1530; }
-  #cal button.sel { outline:3px solid #c9a46a; }
-  #cal img { display:inline-block; width:14px; height:14px; margin:0; }
   progress { flex:1; height:12px; accent-color:#9c1530; }
   .item label { flex:1; min-width:0; }
   .item.checked span { text-decoration:line-through; color:#96787c; }
   .item button { padding:0 8px; }
+  #cal, .nav { max-width:264px; }
+  #cal button { min-height:30px; min-width:0; }
+  #cal img { display:block; margin:auto; width:13px; height:13px; }
+  #entries .box { padding:10px 12px; cursor:pointer; }
+  #entries .body { margin-top:2px; }
+  #entries .closed .body { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; color:#6d5458; }
+  #entries .closed .thumb, #entries .closed .comment, #entries .closed .row { display:none; }
+  #entries .info { display:none; font-size:11px; color:#96787c; margin-top:4px; }
+  #entries .closed .info { display:block; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -216,6 +212,8 @@ function grow() {
   t.style.height = "auto";
   t.style.height = t.scrollHeight + 2 + "px";
 }
+const nice = d => d.split("-").reverse().join("/");
+const opened = new Set();
 function el(tag, text, cls) {
   const e = document.createElement(tag);
   if (text) e.textContent = text;
@@ -250,15 +248,14 @@ function draw() {
     if (entries.some(e => e.day === day)) b.className = "has";
     if (goals.some(g => g.done && g.done_on === day)) b.textContent = d + " ★";
     const moods = entries.filter(e => e.day === day && MOUTHS[e.face]);
-    if (moods.length) b.append(el("br"), ...moods.slice(0, 2).map(e => faceImg(e.face)));
-    if (day === iso(new Date())) b.classList.add("today");
+    if (moods.length) b.append(...moods.slice(0, 2).map(e => faceImg(e.face)));
     if (day === picked) b.classList.add("sel");
     cells.push(b);
   }
   $("cal").replaceChildren(...cells);
 
   const list = entries.filter(e => e.day === picked);
-  $("entries").replaceChildren(el("p", picked), ...list.map(e => {
+  $("entries").replaceChildren(el("p", nice(picked)), ...list.map(e => {
     const box = el("div", "", "box");
     const head = el("div", "", "head");
     head.append(el("span", e.who));
@@ -266,7 +263,7 @@ function draw() {
     if (e.mood) head.append(el("span", e.mood, "title"));
     if (e.posted_at) head.append(el("small", new Date(e.posted_at).toLocaleTimeString("sk-SK", { hour: "2-digit", minute: "2-digit" })));
     box.append(head);
-    box.append(el("div", e.body));
+    box.append(el("div", e.body, "body"));
     for (const src of e.pics || []) {
       const img = el("img");
       img.src = src; img.alt = "diary picture"; img.className = "thumb";
@@ -280,7 +277,7 @@ function draw() {
       $("who").value = e.who; $("mood").value = e.mood || ""; $("text").value = e.body || "";
       $("pics").value = "";
       pick(e.face || "");
-      $("formTitle").textContent = "edit entry from " + e.day;
+      $("formTitle").textContent = "edit entry from " + nice(e.day);
       $("saveBtn").textContent = "save changes";
       $("cancel").hidden = false;
       writing = true;
@@ -313,6 +310,15 @@ function draw() {
       load();
     }));
     box.append(row);
+    const n = comments.filter(c => c.entry_id === e.id).length;
+    const info = [hearts.length && "♥ " + hearts.length, n && n + (n > 1 ? " comments" : " comment"),
+      e.pics?.length && e.pics.length + (e.pics.length > 1 ? " photos" : " photo")].filter(Boolean).join("   ");
+    if (info) box.append(el("div", info, "info"));
+    if (!opened.has(e.id)) box.classList.add("closed");
+    box.tabIndex = 0;
+    const flip = () => box.classList.toggle("closed") ? opened.delete(e.id) : opened.add(e.id);
+    box.onclick = ev => { if (!ev.target.closest("button, input, details, label, img.thumb") && !String(getSelection())) flip(); };
+    box.onkeydown = ev => { if (ev.key === "Enter" && ev.target === box) flip(); };
     return box;
   }));
   if (!list.length) $("entries").append(el("p", "no entries on this day."));
@@ -321,7 +327,7 @@ function draw() {
 
   $("gallery").replaceChildren(...[...entries].reverse().flatMap(e => (e.pics || []).map(src => {
     const img = el("img");
-    img.src = src; img.alt = "picture from " + e.day; img.title = e.day;
+    img.src = src; img.alt = "picture from " + nice(e.day); img.title = nice(e.day);
     img.onclick = () => zoom(src);
     return img;
   })));
@@ -395,7 +401,7 @@ function draw() {
     add.onkeydown = k => { if (k.key === "Enter") addItem(); };
     addRow.append(add, button("add", addItem));
     box.append(addRow);
-    if (g.done && g.done_on) box.append(el("div", "completed " + g.done_on));
+    if (g.done && g.done_on) box.append(el("div", "completed " + nice(g.done_on)));
     box.append(notes);
     return box;
   }));

@@ -317,6 +317,47 @@
   #cal button.unread { box-shadow:0 0 0 2px #e0213f; }
   /* edit and delete are plain links, red buttons are for main actions */
   details div button, #entries .comment .comment-delete, #goals .goal-edit .goal-tools .goal-actions button { background:none; border:0; color:#9c1530; text-decoration:underline; }
+  /* one spacing, corner, font and card style */
+  :root { --gap:10px; --round:10px; --line:#efe1de; }
+  body, input, textarea, select, button { font-family:Verdana,sans-serif; }
+  h1, h2, h3, .feeling, #month { font-family:Georgia,serif; }
+  section { padding:12px; margin-bottom:var(--gap); border:1px solid var(--line); border-radius:var(--round); box-shadow:0 2px 8px #0003; }
+  h2 { margin:-12px -12px var(--gap); border-radius:var(--round) var(--round) 0 0; }
+  input, textarea, select, button { border-radius:var(--round); }
+  input, textarea, select { border:1px solid #dcc0c3; }
+  #entries .box, #goals .box { border:1px solid var(--line); border-radius:var(--round); box-shadow:0 1px 4px #0000000f; padding:12px; margin-top:var(--gap); }
+  /* editing looks the same everywhere */
+  #form, #wishComposer, #goals .goal-edit > .goal-tools { background:#fdf6f0; border:1px solid #c9a46a; border-radius:var(--round); padding:12px; }
+  #goals .goal-edit > .goal-tools { margin-top:var(--gap); }
+  #form h2, .goal-tools h3 { margin:-12px -12px var(--gap); padding:8px 12px; font-size:14px; color:#fbe9c6; background:linear-gradient(#a3162f,#6b0a1d); border-radius:9px 9px 0 0; }
+  .editor-actions { display:grid; gap:6px; margin-top:var(--gap); }
+  #goals .goal-tools .editor-actions button, #saveBtn, #cancel { width:100%; min-height:40px; }
+  #goals .goal-tools button.link { display:block; margin:6px 0 0 auto; background:none; border:0; color:#9c1530; text-decoration:underline; }
+  nav button svg { display:block; width:20px; height:20px; margin:0 auto 2px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  /* gentle movement */
+  @media (prefers-reduced-motion:no-preference) {
+    @keyframes appear { from { opacity:0; transform:translateY(5px); } }
+    section:not([hidden]), #entries .box:not(.closed) .body, #entries .box:not(.closed) .comment, .goal-tools { animation:appear .25s ease; }
+    button { transition:transform .12s, filter .12s; }
+    button:active { transform:scale(.92); }
+  }
+  /* dark mode */
+  :root.dark { color-scheme:dark; --line:#5c3b43; }
+  .dark body { color:#f1e3dc; background:#2a1419; }
+  .dark section, .dark #form, .dark #wishComposer, .dark #goals .goal-edit > .goal-tools { background:#3a2127; color:#f1e3dc; border-color:var(--line); }
+  .dark #entries .box, .dark #goals .box, .dark details div, .dark dialog { background:#462a31; color:#f1e3dc; border-color:var(--line); }
+  .dark input:not([type=checkbox]), .dark textarea, .dark select { background:#33191f; color:#f1e3dc; border-color:#75505a; }
+  .dark #top select { background:none; color:#f6d9a8; }
+  .dark .feeling, .dark #month, .dark .comment b, .dark .wish-link { color:#ff9aa9; }
+  .dark #entries .closed .body, .dark .goal-notes, .dark small, .dark .info, .dark .memory-date { color:#d4bcbc; }
+  .dark .comment { background:#573740; }
+  .dark .comment.mine { background:#654631; }
+  .dark #cal button { background:#50323a; color:#f1e3dc; border-color:#6a464e; }
+  .dark #cal button.has { background:#9c1530; color:#fff; }
+  .dark #cal button.anni { background:#8a6524; color:#fff3d6; border-color:#d9a441; }
+  .dark #cal button.sel { outline-color:#f6d9a8; }
+  .dark nav button.on, .dark .gallery-tabs button[aria-pressed="true"], .dark #goals .goal-edit[open] > summary { background:#f6d9a8; color:#4d0613; }
+  .dark details div button, .dark #entries .comment .comment-delete, .dark #goals .goal-tools button.link { background:none; color:#ff9aa9; }
 </style>
 </head>
 <body>
@@ -324,7 +365,7 @@
 <aside id="memoryRight" class="memory-wall" aria-label="Diary photos from earlier days" hidden></aside>
 <div class="wrap">
   <h1>day by day</h1>
-  <div id="top" hidden><label>logged in as <select id="who" disabled></select></label> <button id="backup" type="button">backup</button> <button id="notify" type="button">notifications</button> <button id="logout" type="button">log out</button></div>
+  <div id="top" hidden><label>logged in as <select id="who" disabled></select></label> <button id="theme" type="button">dark</button> <button id="backup" type="button">backup</button> <button id="notify" type="button">notifications</button> <button id="logout" type="button">log out</button></div>
   <section id="login">
     <input id="code" type="password" placeholder="your password" autocomplete="current-password">
     <button id="loginBtn" type="button" disabled>enter</button>
@@ -974,6 +1015,7 @@ function goPending() {
   history.replaceState(null, "", location.pathname);
   openGalleryEntry(entry);
 }
+const goalDrafts = new Map();
 function draw() {
   initSeen();
   const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1202,20 +1244,12 @@ function draw() {
       if (edit.open) openGoals.add(g.id); else openGoals.delete(g.id);
     };
 
-    const actions = el("div", "", "row goal-actions");
-    actions.append(button("edit name", async () => {
-      const title = prompt("new name", g.title)?.trim();
-      if (!title) return;
-      const t = target(title) || items.length || 1, n = Math.min(done, t), full = n >= t;
-      await run(db.from("goals").update({ title, total: t, progress: n, done: full, done_on: full ? g.done_on || iso(new Date()) : null }).eq("id", g.id));
-      load("goals");
-    }), button("delete goal", async () => {
-      if (!confirm("delete this?")) return;
-      await run(db.from("goals").delete().eq("id", g.id));
-      openGoals.delete(g.id);
-      load("goals");
-    }));
-    tools.append(actions);
+    const draft = goalDrafts.get(g.id) || {};
+    const name = el("input");
+    name.value = draft.title ?? g.title;
+    name.setAttribute("aria-label", "goal name");
+    name.oninput = () => goalDrafts.set(g.id, { ...goalDrafts.get(g.id), title: name.value });
+    tools.append(el("h3", "edit bucket list item"), name);
     if (total > 1 || items.length) {
       const row = progressRow();
       if (!items.length) row.append(button("-", () => save(items, Math.max(0, done - 1))),
@@ -1253,17 +1287,28 @@ function draw() {
     tools.append(addRow);
 
     const notes = el("textarea");
-    notes.value = g.notes || "";
+    notes.value = draft.notes ?? g.notes ?? "";
     notes.placeholder = "notes";
     notes.setAttribute("aria-label", "goal notes");
-    notes.onchange = async () => {
-      await run(db.from("goals").update({ notes: notes.value }).eq("id", g.id));
-      g.notes = notes.value;
-      const old = preview.querySelector(".goal-notes");
-      if (old) old.remove();
-      if (g.notes) preview.append(el("div", g.notes, "goal-notes"));
-    };
+    notes.oninput = () => goalDrafts.set(g.id, { ...goalDrafts.get(g.id), notes: notes.value });
     tools.append(notes);
+    const close = () => { goalDrafts.delete(g.id); openGoals.delete(g.id); edit.open = false; };
+    const actions = el("div", "", "editor-actions");
+    actions.append(button("save changes", async () => {
+      const title = name.value.trim() || g.title;
+      const t = target(title) || items.length || 1, n = Math.min(done, t), full = n >= t;
+      await run(db.from("goals").update({ title, notes: notes.value, total: t, progress: n, done: full, done_on: full ? g.done_on || iso(new Date()) : null }).eq("id", g.id));
+      close();
+      load("goals");
+    }), button("cancel editing", () => { close(); draw(); }));
+    const remove = button("delete", async () => {
+      if (!confirm("delete this?")) return;
+      await run(db.from("goals").delete().eq("id", g.id));
+      close();
+      load("goals");
+    });
+    remove.className = "link";
+    tools.append(actions, remove);
     edit.append(summary, tools);
     box.append(edit);
     return box;
@@ -1406,6 +1451,18 @@ $("backup").onclick = async () => {
   $("backup").disabled = false;
   $("backup").textContent = "backup";
 };
+function setTheme(dark) {
+  document.documentElement.classList.toggle("dark", dark);
+  $("theme").textContent = dark ? "light" : "dark";
+}
+let savedTheme = null;
+try { savedTheme = localStorage.getItem("day-by-day:theme"); } catch {}
+setTheme(savedTheme ? savedTheme === "dark" : !!window.matchMedia?.("(prefers-color-scheme: dark)").matches);
+$("theme").onclick = () => {
+  const dark = !document.documentElement.classList.contains("dark");
+  setTheme(dark);
+  try { localStorage.setItem("day-by-day:theme", dark ? "dark" : "light"); } catch {}
+};
 $("notify").onclick = async () => {
   if (!("PushManager" in window)) return alert("on iphone, add the site to your home screen and open it from there.");
   try {
@@ -1426,7 +1483,17 @@ $("write").onclick = () => {
   restoreDraft();
   writing = true;
 };
-document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => show(b.dataset.go));
+const ICONS = {
+  today: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+  calendar: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
+  bucket: "M4 6l2 2 3-4M4 14l2 2 3-4M12 7h8M12 15h8",
+  gallery: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01",
+  wishlist: "M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"
+};
+document.querySelectorAll("[data-go]").forEach(b => {
+  b.onclick = () => show(b.dataset.go);
+  b.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[b.dataset.go]}"/></svg>`);
+});
 $("prev").onclick = () => { shown = new Date(shown.getFullYear(), shown.getMonth() - 1, 1); draw(); };
 $("next").onclick = () => { shown = new Date(shown.getFullYear(), shown.getMonth() + 1, 1); draw(); };
 $("faces").append(...Object.keys(MOUTHS).map(k => {

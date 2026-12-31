@@ -6,89 +6,173 @@
 <title>our days</title>
 <style>
   * { box-sizing:border-box; text-transform:lowercase; }
-  body { background:#000080; font-family:Verdana,sans-serif; font-size:14px; margin:8px; color:#222; }
-  main { max-width:640px; margin:auto; background:#fff; border:4px ridge #c0c0c0; padding:16px; }
-  h1 { font-family:"Comic Sans MS",cursive; color:#c00080; text-align:center; margin:4px 0 12px; }
-  h2 { background:#000080; color:#fff; font-size:14px; padding:6px 8px; margin:22px 0 8px; }
-  input, textarea, select, button { font:inherit; padding:6px; margin:3px 0; }
-  input, textarea, select { width:100%; border:2px inset #ccc; }
-  button { border:2px outset #ddd; background:#d4d0c8; cursor:pointer; }
-  button:disabled { border-style:inset; background:#ffc; color:#000; }
-  input[type=checkbox] { width:auto; margin-right:8px; }
+  body { margin:0; padding:12px; font:14px Verdana,sans-serif; color:#2b0b10; background:#3a0610 linear-gradient(#5c0a1a,#24030a) fixed; }
+  .wrap { max-width:980px; margin:auto; }
+  h1 { font:italic 34px Georgia,serif; color:#f6d9a8; text-align:center; margin:8px; text-shadow:2px 2px #000; }
+  h2 { font:bold 15px Georgia,serif; color:#fbe9c6; background:linear-gradient(#a3162f,#6b0a1d); margin:-14px -14px 12px; padding:10px 14px; border-radius:7px 7px 0 0; }
+  section { background:#fdf6f0; border:1px solid #c9a46a; border-radius:8px; padding:14px; margin-bottom:12px; box-shadow:0 4px 12px #0006; }
+  input, textarea, select, button { font:inherit; padding:7px; margin:3px 0; border:1px solid #b98a8f; border-radius:4px; }
+  input:not([type=checkbox]), textarea, select { width:100%; background:#fff; }
   textarea { height:80px; }
-  img { display:block; max-width:100%; margin-top:8px; border:2px solid #808080; }
-  #cal { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; text-align:center; }
-  #cal button { padding:8px 0; margin:0; }
-  #cal .has { background:#ff99cc; font-weight:bold; }
-  #cal .sel { outline:3px solid #000080; }
+  button { cursor:pointer; color:#fff; border-color:#4d0613; background:linear-gradient(#b51d38,#740b20); }
+  button:hover { filter:brightness(1.15); }
+  .box { border-top:1px dashed #b98a8f; padding:10px 0; margin-top:8px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .done b { text-decoration:line-through; }
+  img { display:block; max-width:100%; margin:8px 0; border-radius:6px; }
+  #cal { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center; }
+  #cal button { margin:0; padding:8px 0; color:#2b0b10; background:#fff; border-color:#dcc; }
+  #cal .has { color:#fff; background:#9c1530; }
+  #cal .sel { outline:3px solid #c9a46a; }
   .nav { display:flex; justify-content:space-between; align-items:center; }
-  .box { border:1px solid #808080; background:#ffffe0; padding:8px; margin:8px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
-  .done b { text-decoration:line-through; color:#666; }
-  [hidden] { display:none; }
+  #login { max-width:320px; margin:40px auto; }
+  #app { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:12px; align-items:start; }
+  @media (max-width:700px) { #app { grid-template-columns:minmax(0,1fr); } }
+  [hidden] { display:none !important; }
 </style>
 </head>
 <body>
-<main>
-  <h1>~ our days ~</h1>
-
-  <div id="login">
+<div class="wrap">
+  <h1>♥ our days ♥</h1>
+  <section id="login">
     <input id="code" type="password" placeholder="password">
     <button id="loginBtn">enter</button>
-    <p id="msg" role="status"></p>
-  </div>
+    <div id="msg" role="status"></div>
+  </section>
 
   <div id="app" hidden>
-    <button onclick="location.reload()">log out</button>
-
-    <h2>write about a day</h2>
-    <label>who is writing? <select id="who"></select></label>
-    <input id="day" type="date">
-    <input id="mood" placeholder="how did you feel?">
-    <textarea id="text" placeholder="what happened today?"></textarea>
-    <label>add pictures <input id="pics" type="file" accept="image/*" multiple></label>
-    <button id="saveBtn">save entry</button>
-    <button id="cancel" hidden>cancel editing</button>
-
-    <h2>our calendar</h2>
-    <div class="nav"><button id="prev">&lt;&lt;</button><b id="month"></b><button id="next">&gt;&gt;</button></div>
-    <div id="cal"></div>
-    <div id="entries"></div>
-
-    <h2>goals for 2027</h2>
-    <input id="goal" placeholder="new goal">
-    <label>date (optional) <input id="goalDay" type="date"></label>
-    <button id="goalBtn">add goal</button>
-    <div id="goals"></div>
-
-    <p><button id="refresh">refresh</button> <span id="note" role="status"></span></p>
+    <div>
+      <section>
+        <h2 id="formTitle">write about today</h2>
+        <label>who is writing? <select id="who"></select></label>
+        <input id="mood" placeholder="how did you feel?">
+        <textarea id="text" placeholder="what happened today?"></textarea>
+        <label>add pictures <input id="pics" type="file" accept="image/*" multiple></label>
+        <button id="saveBtn">save entry</button>
+        <button id="cancel" hidden>cancel editing</button>
+      </section>
+      <section>
+        <h2>our calendar</h2>
+        <div class="nav"><button id="prev">&lt;&lt;</button><b id="month"></b><button id="next">&gt;&gt;</button></div>
+        <div id="cal"></div>
+        <div id="entries"></div>
+      </section>
+    </div>
+    <section>
+      <h2>goals for 2027</h2>
+      <input id="goal" placeholder="new goal">
+      <button id="goalBtn">add goal</button>
+      <div id="goals"></div>
+    </section>
   </div>
-</main>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-// change her name here
+const NAMES = ["branko", "ipek"];
 const db = supabase.createClient("https://zxgcegovqphysprsgmkt.supabase.co",
   "sb_publishable_yYuw-fBRo86HThqeqQBcqg_d1tFr2wn", { auth: { persistSession: false } });
 const EMAIL = "us@ourdays.example";
-const NAMES = ["branko", "ipek"];
-
 const $ = id => document.getElementById(id);
-let editing = null, data = { entries: [], goals: [] }, picked, shown = new Date();
+const iso = d => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+let entries = [], goals = [], editing = null, picked = iso(new Date()), shown = new Date();
 
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function button(text, click) {
+  const b = el("button", text);
+  b.onclick = click;
+  return b;
+}
 async function run(query) {
   const { data, error } = await query;
-  $("note").textContent = error ? "error: " + error.message : "";
   if (error) { alert("did not work: " + error.message); throw error; }
   return data;
 }
-
 async function load() {
-  data.entries = await run(db.from("entries").select().order("id"));
-  data.goals = await run(db.from("goals").select().order("id"));
+  entries = await run(db.from("entries").select().order("id"));
+  goals = await run(db.from("goals").select().order("id"));
   draw();
 }
 
-const iso = d => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+function draw() {
+  const y = shown.getFullYear(), m = shown.getMonth();
+  $("month").textContent = shown.toLocaleString("en", { month: "long", year: "numeric" });
+  const cells = ["mo", "tu", "we", "th", "fr", "sa", "su"].map(d => el("b", d));
+  for (let i = (new Date(y, m, 1).getDay() + 6) % 7; i > 0; i--) cells.push(el("span"));
+  for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
+    const day = iso(new Date(y, m, d));
+    const b = button(String(d), () => { picked = day; draw(); });
+    if (entries.some(e => e.day === day)) b.className = "has";
+    if (goals.some(g => g.done && g.done_on === day)) b.textContent = d + " ★";
+    if (day === picked) b.classList.add("sel");
+    cells.push(b);
+  }
+  $("cal").replaceChildren(...cells);
+
+  const list = entries.filter(e => e.day === picked);
+  $("entries").replaceChildren(el("p", picked), ...list.map(e => {
+    const box = el("div", "", "box");
+    box.append(el("b", e.who + "  |  " + (e.mood || "")), el("div", e.body));
+    for (const src of e.pics || []) {
+      const img = el("img");
+      img.src = src; img.alt = "diary picture";
+      box.append(img);
+    }
+    box.append(button("edit", () => {
+      editing = e.id;
+      $("who").value = e.who; $("mood").value = e.mood || ""; $("text").value = e.body || "";
+      $("pics").value = "";
+      $("formTitle").textContent = "edit entry from " + e.day;
+      $("saveBtn").textContent = "save changes";
+      $("cancel").hidden = false;
+      $("formTitle").scrollIntoView();
+    }), " ", button("delete", async () => {
+      if (!confirm("delete this entry?")) return;
+      await run(db.from("entries").delete().eq("id", e.id));
+      if (editing === e.id) resetForm();
+      load();
+    }));
+    return box;
+  }));
+  if (!list.length) $("entries").append(el("p", "no entries on this day."));
+  for (const g of goals.filter(g => g.done && g.done_on === picked))
+    $("entries").append(el("div", "★ completed: " + g.title, "box"));
+
+  $("goals").replaceChildren(...goals.map(g => {
+    const box = el("div", "", g.done ? "box done" : "box");
+    const tick = el("input");
+    tick.type = "checkbox";
+    tick.checked = g.done;
+    tick.onchange = async () => {
+      await run(db.from("goals").update({ done: tick.checked, done_on: tick.checked ? iso(new Date()) : null }).eq("id", g.id));
+      load();
+    };
+    const notes = el("textarea");
+    notes.value = g.notes;
+    notes.placeholder = "notes";
+    notes.onchange = async () => {
+      await run(db.from("goals").update({ notes: notes.value }).eq("id", g.id));
+      g.notes = notes.value;
+    };
+    box.append(tick, " ", el("b", g.title));
+    if (g.done && g.done_on) box.append(el("div", "completed " + g.done_on));
+    box.append(notes, button("edit name", async () => {
+      const title = prompt("new goal name", g.title)?.trim();
+      if (!title) return;
+      await run(db.from("goals").update({ title }).eq("id", g.id));
+      load();
+    }), " ", button("delete", async () => {
+      if (!confirm("delete this goal?")) return;
+      await run(db.from("goals").delete().eq("id", g.id));
+      load();
+    }));
+    return box;
+  }));
+}
 
 // shrink pictures before saving
 async function shrink(file) {
@@ -99,133 +183,48 @@ async function shrink(file) {
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   return c.toDataURL("image/jpeg", 0.75);
 }
-
-function el(tag, text, cls) {
-  const e = document.createElement(tag);
-  if (text) e.textContent = text;
-  if (cls) e.className = cls;
-  return e;
-}
-
-function draw() {
-  const y = shown.getFullYear(), m = shown.getMonth();
-  $("month").textContent = shown.toLocaleString("en", { month: "long", year: "numeric" });
-  const cells = ["mo", "tu", "we", "th", "fr", "sa", "su"].map(d => el("b", d));
-  for (let i = (new Date(y, m, 1).getDay() + 6) % 7; i > 0; i--) cells.push(el("span"));
-  for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
-    const day = iso(new Date(y, m, d));
-    const b = el("button", String(d));
-    if (data.entries.some(e => e.day === day)) b.className = "has";
-    if (data.goals.some(g => g.day === day)) { b.textContent = d + " ★"; b.classList.add("has"); }
-    if (day === picked) b.classList.add("sel");
-    b.onclick = () => { picked = $("day").value = day; draw(); };
-    cells.push(b);
-  }
-  $("cal").replaceChildren(...cells);
-
-  const list = data.entries.filter(e => e.day === picked);
-  $("entries").replaceChildren(el("p", picked), ...list.map(e => {
-    const box = el("div", "", "box");
-    box.append(el("b", e.who + "  |  " + e.mood), el("div", e.body));
-    for (const src of e.pics || []) {
-      const img = el("img");
-      img.src = src; img.alt = "diary picture";
-      box.append(img);
-    }
-    const edit = el("button", "edit");
-    edit.onclick = () => {
-      editing = e.id;
-      $("who").value = e.who; $("day").value = e.day;
-      $("mood").value = e.mood || ""; $("text").value = e.body || "";
-      $("pics").value = "";
-      $("saveBtn").textContent = "save changes";
-      $("cancel").hidden = false;
-      $("text").scrollIntoView(); $("text").focus();
-    };
-    box.append(edit);
-    return box;
-  }));
-  if (!list.length) $("entries").append(el("p", "no entries on this day."));
-  for (const g of data.goals.filter(g => g.day === picked))
-    $("entries").append(el("div", (g.done ? "✔ done: " : "★ goal: ") + g.title, "box"));
-
-  $("goals").replaceChildren(...data.goals.map(g => {
-    const box = el("div", "", g.done ? "box done" : "box");
-    const tick = el("input");
-    tick.type = "checkbox";
-    tick.checked = g.done;
-    tick.onchange = async () => { await run(db.from("goals").update({ done: tick.checked }).eq("id", g.id)); load(); };
-    const notes = el("textarea");
-    notes.value = g.notes;
-    notes.placeholder = "notes";
-    notes.onchange = async () => {
-      await run(db.from("goals").update({ notes: notes.value }).eq("id", g.id));
-      g.notes = notes.value;
-      $("note").textContent = "notes saved.";
-    };
-    const date = el("input");
-    date.type = "date";
-    date.value = g.day || "";
-    date.onchange = async () => { await run(db.from("goals").update({ day: date.value || null }).eq("id", g.id)); load(); };
-    const edit = el("button", "edit name");
-    edit.onclick = async () => {
-      const title = prompt("new goal name", g.title)?.trim();
-      if (!title) return;
-      await run(db.from("goals").update({ title }).eq("id", g.id));
-      load();
-    };
-    const del = el("button", "delete");
-    del.onclick = async () => {
-      if (!confirm("delete this goal?")) return;
-      await run(db.from("goals").delete().eq("id", g.id));
-      load();
-    };
-    box.append(tick, el("b", g.title), date, notes, edit, del);
-    return box;
-  }));
+function resetForm() {
+  editing = null;
+  $("mood").value = $("text").value = $("pics").value = "";
+  $("formTitle").textContent = "write about today";
+  $("saveBtn").textContent = "save entry";
+  $("cancel").hidden = true;
 }
 
 $("who").replaceChildren(...NAMES.map(n => el("option", n)));
+$("cancel").onclick = resetForm;
+$("prev").onclick = () => { shown = new Date(shown.getFullYear(), shown.getMonth() - 1, 1); draw(); };
+$("next").onclick = () => { shown = new Date(shown.getFullYear(), shown.getMonth() + 1, 1); draw(); };
 $("loginBtn").onclick = async () => {
   const { error } = await db.auth.signInWithPassword({ email: EMAIL, password: $("code").value });
   if (error) { $("msg").textContent = "could not log in: " + error.message; return; }
   $("login").hidden = true;
   $("app").hidden = false;
-  picked = $("day").value = iso(new Date());
   load();
 };
-$("refresh").onclick = load;
-function stopEditing() {
-  editing = null;
-  $("saveBtn").textContent = "save entry";
-  $("cancel").hidden = true;
-}
-$("cancel").onclick = () => { stopEditing(); $("mood").value = $("text").value = $("pics").value = ""; };
-$("prev").onclick = () => { shown = new Date(shown.getFullYear(), shown.getMonth() - 1, 1); draw(); };
-$("next").onclick = () => { shown = new Date(shown.getFullYear(), shown.getMonth() + 1, 1); draw(); };
-
 $("saveBtn").onclick = async () => {
   const files = [...$("pics").files];
-  if (!$("day").value || (!$("text").value.trim() && !files.length && !editing)) return;
+  if (!editing && !$("text").value.trim() && !files.length) return;
   $("saveBtn").disabled = true;
   try {
-    const pics = await Promise.all(files.map(shrink));
-    const row = { who: $("who").value, day: $("day").value, mood: $("mood").value, body: $("text").value };
-    if (!editing || pics.length) row.pics = pics;
-    await run(editing ? db.from("entries").update(row).eq("id", editing) : db.from("entries").insert(row));
-    stopEditing();
-    picked = $("day").value;
-    shown = new Date(picked + "T12:00");
-    $("mood").value = $("text").value = $("pics").value = "";
+    const row = { who: $("who").value, mood: $("mood").value, body: $("text").value };
+    if (files.length) row.pics = await Promise.all(files.map(shrink));
+    if (editing) {
+      await run(db.from("entries").update(row).eq("id", editing));
+    } else {
+      row.day = picked = iso(new Date());
+      shown = new Date();
+      await run(db.from("entries").insert(row));
+    }
+    resetForm();
     load();
-  } catch (e) { alert("could not save the entry. check your connection and use jpg or png pictures."); }
+  } catch { alert("could not save. check your connection and use jpg or png pictures."); }
   $("saveBtn").disabled = false;
 };
-
 $("goalBtn").onclick = async () => {
   if (!$("goal").value.trim()) return;
-  await run(db.from("goals").insert({ title: $("goal").value, day: $("goalDay").value || null }));
-  $("goal").value = $("goalDay").value = "";
+  await run(db.from("goals").insert({ title: $("goal").value }));
+  $("goal").value = "";
   load();
 };
 </script>

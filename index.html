@@ -104,6 +104,16 @@
   #entries .closed .thumb, #entries .closed .comment, #entries .closed .row { display:none; }
   #entries .info { display:none; font-size:11px; color:#96787c; margin-top:4px; }
   #entries .closed .info { display:block; }
+  #cal, .nav { max-width:none; }
+  #cal button.anni { background:#f6d9a8; color:#5c0a1a; border:2px solid #b8862f; font-weight:bold; }
+  #cal button.anni.has { background:#d9a441; }
+  #cal button.sel { outline:3px solid #2b0b10; }
+  #entries:has(.entry:not(.closed)) > .box:not(.entry:not(.closed)) { display:none; }
+  .comment { width:fit-content; max-width:85%; margin:6px 0 0; padding:6px 10px; border:0; border-radius:12px 12px 12px 3px; background:#f6ebe6; }
+  .comment.mine { margin-left:auto; border-radius:12px 12px 3px 12px; background:#fbe3c4; }
+  .comment b { display:block; font-size:10px; color:#9c1530; }
+  #goals small { font-size:11px; color:#96787c; white-space:nowrap; }
+  #goals .done small { display:inline-block; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -141,7 +151,6 @@
       <section data-tab="bucket">
       <h2>bucket list</h2>
       <input id="goal" placeholder="something to do together">
-      <label>how many? (10 for "finish 10 games") <input id="steps" type="number" min="1" value="1"></label>
       <button id="goalBtn">add</button>
       <div id="goals"></div>
     </section>
@@ -214,6 +223,7 @@ function grow() {
 }
 const nice = d => d.split("-").reverse().join("/");
 const opened = new Set();
+const target = title => Number(title.match(/\b[1-9]\d{0,2}\b/)?.[0]) || 0;
 function el(tag, text, cls) {
   const e = document.createElement(tag);
   if (text) e.textContent = text;
@@ -249,6 +259,7 @@ function draw() {
     if (goals.some(g => g.done && g.done_on === day)) b.textContent = d + " ★";
     const moods = entries.filter(e => e.day === day && MOUTHS[e.face]);
     if (moods.length) b.append(...moods.slice(0, 2).map(e => faceImg(e.face)));
+    if (d === 17) { b.classList.add("anni"); b.title = "our anniversary"; }
     if (day === picked) b.classList.add("sel");
     cells.push(b);
   }
@@ -297,7 +308,11 @@ function draw() {
       load();
     }));
     for (const c of comments.filter(c => c.entry_id === e.id))
-      box.append(el("div", c.who + ": " + c.body, "comment"));
+      {
+      const bubble = el("div", "", c.who === $("who").value ? "comment mine" : "comment");
+      bubble.append(el("b", c.who), el("span", c.body));
+      box.append(bubble);
+    }
     const input = el("input");
     input.placeholder = "write a comment";
     input.value = drafts[e.id] || "";
@@ -314,6 +329,7 @@ function draw() {
     const info = [hearts.length && "♥ " + hearts.length, n && n + (n > 1 ? " comments" : " comment"),
       e.pics?.length && e.pics.length + (e.pics.length > 1 ? " photos" : " photo")].filter(Boolean).join("   ");
     if (info) box.append(el("div", info, "info"));
+    box.classList.add("entry");
     if (!opened.has(e.id)) box.classList.add("closed");
     box.tabIndex = 0;
     const flip = () => box.classList.toggle("closed") ? opened.delete(e.id) : opened.add(e.id);
@@ -349,11 +365,12 @@ function draw() {
       g.notes = notes.value;
     };
     const items = g.items || [];
-    const total = Math.max(g.total || 1, items.length);
-    const done = items.length ? items.filter(i => i.d).length : g.progress || 0;
+    const total = target(g.title) || items.length || 1;
+    const done = Math.min(total, items.length ? items.filter(i => i.d).length : g.progress || 0);
     const save = async (list, n, t) => {
       if (list.length) n = list.filter(i => i.d).length;
-      t = Math.max(t, list.length, 1);
+      t = target(g.title) || list.length || 1;
+      n = Math.min(n, t);
       const full = n >= t;
       await run(db.from("goals").update({ items: list, progress: n, total: t, done: full, done_on: full ? g.done_on || iso(new Date()) : null }).eq("id", g.id));
       load();
@@ -362,16 +379,15 @@ function draw() {
     box.append(menu(button("edit name", async () => {
       const title = prompt("new name", g.title)?.trim();
       if (!title) return;
-      await run(db.from("goals").update({ title }).eq("id", g.id));
+      const t = target(title) || items.length || 1, n = Math.min(done, t), full = n >= t;
+      await run(db.from("goals").update({ title, total: t, progress: n, done: full, done_on: full ? g.done_on || iso(new Date()) : null }).eq("id", g.id));
       load();
-    }), button("set how many", () => {
-      const t = parseInt(prompt("how many?", total));
-      if (t > 0) save(items, Math.min(done, t), t);
     }), button("delete", async () => {
       if (!confirm("delete this?")) return;
       await run(db.from("goals").delete().eq("id", g.id));
       load();
     })), tick, " ", el("b", g.title));
+    if (g.done && g.done_on) box.append(" ", el("small", "completed " + nice(g.done_on)));
     if (total > 1 || items.length) {
       const bar = el("progress");
       bar.max = total; bar.value = done;
@@ -401,7 +417,6 @@ function draw() {
     add.onkeydown = k => { if (k.key === "Enter") addItem(); };
     addRow.append(add, button("add", addItem));
     box.append(addRow);
-    if (g.done && g.done_on) box.append(el("div", "completed " + nice(g.done_on)));
     box.append(notes);
     return box;
   }));
@@ -496,9 +511,8 @@ $("saveBtn").onclick = async () => {
 };
 $("goalBtn").onclick = async () => {
   if (!$("goal").value.trim()) return;
-  await run(db.from("goals").insert({ title: $("goal").value, total: Math.max(1, parseInt($("steps").value) || 1) }));
+  await run(db.from("goals").insert({ title: $("goal").value, total: target($("goal").value) || 1 }));
   $("goal").value = "";
-  $("steps").value = 1;
   load();
 };
 </script>

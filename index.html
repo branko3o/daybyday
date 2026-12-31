@@ -93,6 +93,11 @@
   .wrap { max-width:620px; }
   #top { text-align:center; color:#f6d9a8; margin-bottom:8px; }
   #top select { width:auto; appearance:none; border:0; background:none; color:#f6d9a8; font-weight:bold; opacity:1; padding:0; }
+  #logout { flex:none; position:relative; touch-action:manipulation; }
+  @media (max-width:700px) {
+    #top { min-height:44px; }
+    #logout { min-height:42px; min-width:64px; padding:4px 10px; }
+  }
   nav { display:flex; gap:4px; margin-bottom:8px; }
   nav button { flex:1; }
   nav button.on { background:#fdf6f0; color:#740b20; font-weight:bold; }
@@ -233,7 +238,8 @@
     #memoryLeft { right:calc(50% + 326px); }
     #memoryRight { left:calc(50% + 326px); }
     .memory-wall .memory-photo {
-      position:relative; flex:none; width:100%; min-width:0;
+      position:relative; flex:none; align-self:center;
+      width:fit-content; max-width:100%; min-width:0;
       display:block; padding:3px; margin:0;
       background:#fdf6f0; border:1px solid #c9a46a;
       border-radius:3px; box-shadow:1px 3px 7px #0007;
@@ -243,9 +249,10 @@
     .memory-wall .memory-photo:nth-child(3n+2) { transform:rotate(2deg); }
     .memory-wall .memory-photo:hover, .memory-wall .memory-photo:focus-visible { transform:none; }
     .memory-wall .memory-photo img {
-      display:block; width:100%; height:auto; max-height:190px;
-      object-fit:contain; margin:0; border-radius:1px;
+      display:block; width:auto; max-width:100%; height:auto; max-height:190px;
+      margin:0; border-radius:1px;
     }
+    .memory-wall .memory-photo.sized img { width:100%; }
   }
   /* Completion is available directly; structural editing stays behind the dots. */
   #goals .box { position:relative; }
@@ -296,7 +303,7 @@
 <aside id="memoryRight" class="memory-wall" aria-label="Diary photos from earlier days" hidden></aside>
 <div class="wrap">
   <h1>day by day</h1>
-  <div id="top" hidden><label>logged in as <select id="who" disabled></select></label> <button id="logout">log out</button></div>
+  <div id="top" hidden><label>logged in as <select id="who" disabled></select></label> <button id="logout" type="button">log out</button></div>
   <section id="login">
     <input id="code" type="password" placeholder="your password" autocomplete="current-password">
     <button id="loginBtn" type="button" disabled>enter</button>
@@ -419,8 +426,35 @@
 })();
 function initializeDiary() {
 const NAMES = ["branko", "ipek"];
+// Keep the same project-specific session key used by the earlier versions.
+const AUTH_STORAGE_KEY = "sb-zxgcegovqphysprsgmkt-auth-token";
+const LOGOUT_FLAG = "day-by-day:logged-out";
+function wasLoggedOut() {
+  try { return window.localStorage.getItem(LOGOUT_FLAG) === "1"; }
+  catch { try { return window.sessionStorage.getItem(LOGOUT_FLAG) === "1"; } catch { return false; } }
+}
+function rememberLogout() {
+  try { window.localStorage.setItem(LOGOUT_FLAG, "1"); }
+  catch { try { window.sessionStorage.setItem(LOGOUT_FLAG, "1"); } catch {} }
+}
+function forgetLogout() {
+  for (const kind of ["localStorage", "sessionStorage"]) {
+    try { window[kind].removeItem(LOGOUT_FLAG); } catch {}
+  }
+}
+function clearAuthCache() {
+  // Clear only the diary's authentication cache; never clear drafts or bookmarks.
+  for (const kind of ["localStorage", "sessionStorage"]) {
+    try {
+      window[kind].removeItem(AUTH_STORAGE_KEY);
+      window[kind].removeItem(AUTH_STORAGE_KEY + "-code-verifier");
+      window[kind].removeItem(AUTH_STORAGE_KEY + "-user");
+    } catch {}
+  }
+}
+if (wasLoggedOut()) clearAuthCache();
 const db = supabase.createClient("https://zxgcegovqphysprsgmkt.supabase.co",
-  "sb_publishable_yYuw-fBRo86HThqeqQBcqg_d1tFr2wn", { auth: { persistSession: true } });
+  "sb_publishable_yYuw-fBRo86HThqeqQBcqg_d1tFr2wn", { auth: { persistSession: true, storageKey: AUTH_STORAGE_KEY } });
 const emailFor = name => name + "@ourdays.example";
 const $ = id => document.getElementById(id);
 const iso = d => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -779,8 +813,18 @@ function drawMemoryWalls() {
     b.setAttribute("aria-label", "View photo by " + p.who + " from " + nice(p.day));
     const img = el("img");
     img.loading = "lazy"; img.decoding = "async";
+    const fitFrame = () => {
+      if (!img.naturalWidth || !img.naturalHeight) return;
+      // Preserve the actual aspect ratio at the 190px height limit.
+      // The extra 8px accounts for the uniform 3px padding and 1px border.
+      const photoWidth = Math.min(img.naturalWidth, 190 * img.naturalWidth / img.naturalHeight);
+      b.style.width = (photoWidth + 8) + "px";
+      b.classList.add("sized");
+    };
+    img.onload = fitFrame;
     img.src = p.src; img.alt = "Diary photo from " + nice(p.day);
     b.append(img);
+    if (img.complete) fitFrame();
     return b;
   }
   // Start with recent memories on one side and older memories on the other.
@@ -1169,9 +1213,9 @@ function open_(user) {
   show("today");
   load().catch(error => console.error("day by day data load:", error));
 }
-let signingIn = false;
+let signingIn = false, signingOut = false;
 $("loginBtn").onclick = async () => {
-  if (signingIn) return;
+  if (signingIn || signingOut) return;
   const password = $("code").value;
   if (!password) { $("msg").textContent = "enter your password first."; return; }
   signingIn = true;
@@ -1186,6 +1230,7 @@ $("loginBtn").onclick = async () => {
     for (const name of NAMES) {
       const { data, error } = await db.auth.signInWithPassword({ email: emailFor(name), password });
       if (!error && data?.user) {
+        forgetLogout();
         $("msg").textContent = "";
         try {
           open_(data.user);
@@ -1218,7 +1263,49 @@ $("loginBtn").onclick = async () => {
 $("code").onkeydown = event => {
   if (event.key === "Enter") { event.preventDefault(); $("loginBtn").click(); }
 };
-$("logout").onclick = async () => { await db.auth.signOut(); location.reload(); };
+$("logout").onclick = async () => {
+  if (signingOut) return;
+  signingOut = true;
+  $("logout").disabled = true;
+  try { saveDraft(); } catch {}
+  rememberLogout();
+
+  // Hide private content immediately, even when the phone is offline.
+  if ($("big").open) $("big").close();
+  $("app").hidden = $("top").hidden = true;
+  $("memoryLeft").hidden = $("memoryRight").hidden = true;
+  $("login").hidden = false;
+  $("code").value = "";
+  $("loginBtn").disabled = true;
+  $("msg").textContent = "logging out...";
+  clearTimeout(timer);
+  pendingTables.clear();
+  photoQueue = [];
+
+  let timeout;
+  try {
+    // Limit logout to this browser rather than revoking every device's session.
+    const result = await Promise.race([
+      db.auth.signOut({scope:"local"}),
+      new Promise(resolve => { timeout = setTimeout(() => resolve({timeout:true}), 3000); })
+    ]);
+    if (result?.error || result?.timeout) console.warn("server sign-out unavailable; clearing local session.");
+  } catch (error) {
+    console.warn("server sign-out unavailable; clearing local session.", error);
+  } finally {
+    clearTimeout(timeout);
+    clearAuthCache();
+    // Reload to destroy the old in-memory session and private diary data.
+    location.reload();
+  }
+};
+window.addEventListener("pageshow", event => {
+  if (event.persisted) {
+    $("app").hidden = $("top").hidden = true;
+    $("memoryLeft").hidden = $("memoryRight").hidden = true;
+    location.reload();
+  }
+});
 let timer;
 const pendingTables = new Set();
 function refresh(table) {
@@ -1253,7 +1340,7 @@ try {
     }).subscribe();
 } catch (error) { console.warn("live updates unavailable:", error); }
 db.auth.getSession().then(({ data, error }) => {
-  if (error || signingIn || !$("app").hidden) return;
+  if (error || signingIn || signingOut || wasLoggedOut() || !$("app").hidden) return;
   const user = data?.session?.user;
   if (user && NAMES.map(emailFor).includes(user.email)) open_(user);
 }).catch(error => console.warn("could not restore session:", error));

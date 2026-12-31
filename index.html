@@ -169,12 +169,32 @@
   #goals details div button { width:100%; margin:0; white-space:nowrap; }
   [hidden] { display:none !important; }
   /* Small, deliberately plain wishlist and mobile-navigation adjustments. */
-  .wishlist-add { align-items:stretch; }
-  .wishlist-add input { flex:1; min-width:0; }
-  .wishlist-add button { flex:none; }
+  .wishlist-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  #wishToggle { flex:none; width:24px; min-width:24px; min-height:24px; padding:0; margin:0; font-size:17px; line-height:1; }
+  .wishlist-add { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px; align-items:center; margin:0 0 8px; }
+  .wishlist-add input { min-width:0; width:100%; margin:0; }
+  .wishlist-add > label { grid-column:1; font-size:11px; }
+  .wishlist-add > #wishInput, .wishlist-add > #wishLink { grid-column:1 / -1; }
+  .wishlist-add > #wishAdd { grid-column:2; grid-row:3; align-self:end; }
+  .wishlist-add button { min-width:48px; }
+  .wish-content { flex:1 1 80px; min-width:0; overflow-wrap:anywhere; }
+  .wish-content > span { display:block; }
+  .wish-link { display:block; color:#8a1129; font-size:11px; margin-top:3px; overflow-wrap:anywhere; word-break:break-word; }
+  .wishlist-item .wish-photo { flex:none; width:60px; height:60px; min-width:0; min-height:0; padding:0; margin:0; border:1px solid #dcc0c3; background:none; border-radius:4px; cursor:zoom-in; overflow:hidden; }
+  .wishlist-item .wish-photo img { width:100%; height:100%; object-fit:cover; margin:0; border-radius:3px; }
+  @media (max-width:700px) {
+    .wishlist-item .wish-photo { width:52px; height:52px; }
+    .wish-content { flex:1 1 85px; }
+    .wishlist-add > label { font-size:12px; }
+  }
   .wishlist-item { display:flex; align-items:center; gap:8px; }
   .wishlist-item span { flex:1; min-width:0; overflow-wrap:anywhere; }
   .wishlist-item small { color:#96787c; font-size:10px; white-space:nowrap; }
+  .wishlist-meta { display:flex; align-items:center; justify-content:flex-end; gap:6px; flex:none; }
+  @media (max-width:700px) {
+    #wishToggle { width:32px; min-width:32px; min-height:32px; }
+    .wishlist-meta { flex-direction:column; align-items:flex-end; gap:2px; }
+  }
   .wishlist-item button { flex:none; min-width:34px; }
   .entry-actions { display:flex; align-items:center; gap:4px; flex:none; margin-left:auto; }
   .entry-actions small.entry-time { margin-left:0; }
@@ -190,9 +210,9 @@
   @media (max-width:700px) {
     nav { gap:3px; }
     nav button { flex:1 1 0; min-width:0; padding:4px 1px; font-size:12px; line-height:1.15; white-space:normal; overflow-wrap:anywhere; }
-    .wishlist-add { flex-wrap:wrap; }
-    .wishlist-add input { flex:1 1 65%; }
-    .wishlist-add button { flex:1 1 25%; }
+    .wishlist-add { grid-template-columns:minmax(0,1fr) auto; }
+    .wishlist-add input { font-size:16px; }
+    .wishlist-add button { min-height:36px; }
     .wishlist-item { align-items:center; flex-wrap:wrap; }
     #gallery > div { max-width:none !important; }
     #top { flex-wrap:wrap; gap:4px; }
@@ -323,9 +343,11 @@
         <div id="savedEntries" hidden></div>
       </section>
       <section data-tab="wishlist">
-        <h2>wishlist</h2>
-        <div class="row wishlist-add">
+        <h2 class="wishlist-heading">wishlist <button id="wishToggle" type="button" aria-label="add a wishlist item" aria-expanded="false" aria-controls="wishComposer">+</button></h2>
+        <div id="wishComposer" class="row wishlist-add" hidden>
           <input id="wishInput" placeholder="something on your wishlist" maxlength="180">
+          <input id="wishLink" type="url" inputmode="url" placeholder="website link (optional)" aria-label="website link" maxlength="2048">
+          <label for="wishImage">image (optional)<input id="wishImage" type="file" accept="image/*"></label>
           <button id="wishAdd" type="button">add</button>
         </div>
         <div id="wishlist" aria-live="polite"></div>
@@ -413,28 +435,79 @@ let bookmarkOnly = false;
 const storageKey = suffix => "day-by-day:" + $("who").value + ":" + suffix;
 const readLocal = key => { try { return JSON.parse(localStorage.getItem(key) || "[]"); } catch { return []; } };
 let bookmarks = [];
-let wishes = [], wishReady = false, wishBusy = false, wishRequest = 0;
+let wishes = [], wishReady = false, wishBusy = false, wishRequest = 0, wishAttachmentsReady = false;
 const WISH_TABLE = "day_by_day_wishlist";
 async function loadWishlist() {
   const request = ++wishRequest;
-  const { data, error } = await db.from(WISH_TABLE).select("id,who,text,created_at").order("created_at").order("id");
+  let result = await db.from(WISH_TABLE).select("id,who,text,created_at,link_url,image_data").order("created_at").order("id");
+  const missingMedia = result.error && (["42703","PGRST204"].includes(result.error.code) ||
+    /column.*(?:link_url|image_data)|(?:link_url|image_data).*column/i.test(result.error.message || ""));
+  const attachmentsReady = !result.error;
+  // Old text-only wishlists still work until the optional columns are installed.
+  if (missingMedia) result = await db.from(WISH_TABLE).select("id,who,text,created_at").order("created_at").order("id");
   if (request !== wishRequest) return;
-  wishReady = !error;
-  if (!error) wishes = data || [];
-  $("wishStatus").textContent = error ? "could not load wishlist. check your connection and database setup." : "";
+  wishReady = !result.error;
+  wishAttachmentsReady = attachmentsReady;
+  if (!result.error) wishes = result.data || [];
+  $("wishStatus").textContent = result.error ? "could not load wishlist. check your connection and database setup."
+    : missingMedia ? "images and links require the new wishlist SQL setup; plain wishes still work." : "";
   drawWishlist();
+}
+function safeWishLink(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : "https://" + raw);
+    if (!["http:","https:"].includes(url.protocol) || !url.hostname || url.username || url.password || url.href.length > 2048) return "";
+    return url.href;
+  } catch { return ""; }
+}
+function validWishImage(value) {
+  return typeof value === "string" && value.startsWith("data:image/jpeg;base64,") && value.length <= 1200000;
 }
 function drawWishlist() {
   const list = $("wishlist");
   list.replaceChildren();
   $("wishAdd").disabled = !wishReady || wishBusy;
+  $("wishInput").disabled = wishBusy;
+  $("wishLink").disabled = !wishAttachmentsReady || wishBusy;
+  $("wishImage").disabled = !wishAttachmentsReady || wishBusy;
   $("wishImport").hidden = !readLocal(storageKey("secret-wishlist")).length;
   $("wishImport").disabled = !wishReady || wishBusy;
   if (!wishReady) return;
   if (!wishes.length) list.append(el("p", "nothing on the wishlist yet."));
   wishes.forEach(item => {
     const row = el("div", "", "box wishlist-item");
-    row.append(el("span", item.text), el("small", item.who));
+    const meta = el("div", "", "wishlist-meta");
+    meta.append(el("small", item.who));
+    if (item.created_at) {
+      const added = new Date(item.created_at);
+      if (!Number.isNaN(added.getTime())) {
+        const date = el("small", nice(iso(added)), "wish-date");
+        date.title = "date added";
+        meta.append(date);
+      }
+    }
+    if (validWishImage(item.image_data)) {
+      const photo = button("", () => zoom(item.image_data));
+      photo.className = "wish-photo";
+      photo.type = "button";
+      photo.setAttribute("aria-label", "view image for " + item.text);
+      const img = el("img");
+      img.alt = "wishlist image"; img.loading = "lazy"; img.decoding = "async";
+      img.src = item.image_data;
+      photo.append(img);
+      row.append(photo);
+    }
+    const content = el("div", "", "wish-content");
+    content.append(el("span", item.text));
+    const url = safeWishLink(item.link_url);
+    if (url) {
+      const link = el("a", "open link · " + new URL(url).hostname, "wish-link");
+      link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer";
+      content.append(link);
+    }
+    row.append(content, meta);
     if (item.who === $("who").value) {
       const remove = button("×", async () => {
         if (wishBusy || !confirm("remove this wishlist item?")) return;
@@ -1212,20 +1285,52 @@ $("saveBtn").onclick = async () => {
 };
 $("showPhotos").onclick = () => { bookmarkOnly = false; opened.clear(); draw(); };
 $("showBookmarks").onclick = () => { bookmarkOnly = true; opened.clear(); draw(); };
+function setWishComposer(open) {
+  $("wishComposer").hidden = !open;
+  $("wishToggle").textContent = open ? "−" : "+";
+  $("wishToggle").setAttribute("aria-expanded", String(open));
+  $("wishToggle").setAttribute("aria-label", open ? "close add wish" : "add a wishlist item");
+  if (open) $("wishInput").focus();
+}
+$("wishToggle").onclick = () => setWishComposer($("wishComposer").hidden);
 async function addWishlistItem() {
-  const input = $("wishInput");
-  const value = input.value.trim();
-  if (!value || !wishReady || wishBusy) return;
+  const input = $("wishInput"), linkField = $("wishLink"), imageField = $("wishImage");
+  if (!wishReady || wishBusy) return;
+  const rawLink = linkField.value.trim();
+  const file = imageField.files?.[0];
+  const url = safeWishLink(rawLink);
+  if (rawLink && !url) { $("wishStatus").textContent = "enter a valid http or https website link."; return; }
+  if ((rawLink || file) && !wishAttachmentsReady) {
+    $("wishStatus").textContent = "run the wishlist attachments SQL setup first."; return;
+  }
+  const value = (input.value.trim() || (url ? new URL(url).hostname : file?.name?.replace(/\.[^.]+$/, "") || "")).slice(0,180);
+  if (!value) return;
+  if (file && (file.size > 20 * 1024 * 1024 || (file.type && !file.type.startsWith("image/")))) {
+    $("wishStatus").textContent = "choose an image smaller than 20 MB."; return;
+  }
   wishBusy = true; drawWishlist();
+  $("wishStatus").textContent = file ? "preparing image..." : "saving wish...";
   try {
-    await run(db.from(WISH_TABLE).insert({text: value}));
-    if (input.value.trim() === value) input.value = "";
+    const row = {text:value};
+    if (url) row.link_url = url;
+    if (file) {
+      const image = await shrink(file);
+      if (!validWishImage(image)) throw new Error("could not compress the image to a suitable size");
+      row.image_data = image;
+    }
+    const { error } = await db.from(WISH_TABLE).insert(row);
+    if (error) throw error;
+    input.value = linkField.value = imageField.value = "";
+    setWishComposer(false);
     await loadWishlist();
-  } catch {} finally { wishBusy = false; drawWishlist(); }
+  } catch (error) {
+    $("wishStatus").textContent = "could not save wish: " + (error.message || "check your connection and try again.");
+  } finally { wishBusy = false; drawWishlist(); }
 }
 $("wishAdd").onclick = addWishlistItem;
-$("wishInput").onkeydown = event => {
-  if (event.key === "Enter") addWishlistItem();
+for (const id of ["wishInput", "wishLink"]) $(id).onkeydown = event => {
+  if (event.key === "Enter") { event.preventDefault(); addWishlistItem(); }
+  if (event.key === "Escape") setWishComposer(false);
 };
 $("wishImport").onclick = async () => {
   const old = readLocal(storageKey("secret-wishlist"));

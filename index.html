@@ -138,6 +138,15 @@
     .comment { max-width:92%; }
     input[type=checkbox] { width:20px; height:20px; vertical-align:middle; }
   }
+  .head > span:first-child, .head small, .head details { flex:none; white-space:nowrap; }
+  .head .title { flex:1 1 0; min-width:0; overflow-wrap:break-word; }
+  .head small + details { margin-left:0; }
+  #goals .row { gap:6px; }
+  #goals .row button, #goals .item button { flex:none; width:52px; height:38px; min-height:38px; margin:0; padding:0; text-align:center; }
+  #goals .row input:not([type=checkbox]) { flex:1; width:auto; min-width:0; height:38px; margin:0; }
+  #goals .row progress { min-width:0; }
+  #goals details div { gap:4px; min-width:130px; }
+  #goals details div button { width:100%; margin:0; white-space:nowrap; }
   [hidden] { display:none !important; }
 </style>
 </head>

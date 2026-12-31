@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>day by day</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
 <style>
   * { box-sizing:border-box; }
   #month { text-transform:lowercase; }
@@ -309,7 +311,7 @@
 <aside id="memoryRight" class="memory-wall" aria-label="Diary photos from earlier days" hidden></aside>
 <div class="wrap">
   <h1>day by day</h1>
-  <div id="top" hidden><label>logged in as <select id="who" disabled></select></label> <button id="logout" type="button">log out</button></div>
+  <div id="top" hidden><label>logged in as <select id="who" disabled></select></label> <button id="notify" type="button">notifications</button> <button id="logout" type="button">log out</button></div>
   <section id="login">
     <input id="code" type="password" placeholder="your password" autocomplete="current-password">
     <button id="loginBtn" type="button" disabled>enter</button>
@@ -434,6 +436,9 @@
   boot();
 })();
 function initializeDiary() {
+// public push key (safe to publish)
+const VAPID_PUBLIC = "BARCohdW1xyQPWshBN4AK2Tfyyacv3GEQpX5okSEQnQsSw29xpPnuTo8T-b5oPYxrooKf7d3co99hzXYtbbWsyg";
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(e => console.warn("service worker:", e));
 const NAMES = ["branko", "ipek"];
 // Keep the same project-specific session key used by the earlier versions.
 const AUTH_STORAGE_KEY = "sb-zxgcegovqphysprsgmkt-auth-token";
@@ -1304,6 +1309,17 @@ function resetForm() {
 
 $("who").replaceChildren(...NAMES.map(n => el("option", n)));
 $("cancel").onclick = resetForm;
+$("notify").onclick = async () => {
+  if (!("PushManager" in window)) return alert("on iphone, add the site to your home screen and open it from there.");
+  try {
+    if (await Notification.requestPermission() !== "granted") return alert("notifications are not allowed.");
+    const reg = await navigator.serviceWorker.ready;
+    const push = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: VAPID_PUBLIC });
+    const { error } = await db.from("push_subs").upsert({ endpoint: push.endpoint, who: $("who").value, sub: push.toJSON() });
+    if (error) throw error;
+    alert("notifications are on.");
+  } catch (e) { alert("could not turn on notifications: " + e.message); }
+};
 $("text").oninput = () => { grow(); saveDraft(); };
 $("mood").oninput = saveDraft;
 $("write").onclick = () => {

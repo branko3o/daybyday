@@ -182,6 +182,12 @@
   .wishlist-add > #wishInput, .wishlist-add > #wishLink { grid-column:1 / -1; }
   .wishlist-add > #wishAdd { grid-column:2; grid-row:3; align-self:end; }
   .wishlist-add button { min-width:48px; }
+  #wishRemoveLabel { grid-column:1 / -1; display:flex; align-items:center; gap:5px; }
+  #wishRemoveImage { width:auto; }
+  #draftSync:empty, #bookmarkSync:empty { display:none; }
+  .wishlist-item details { flex:none; }
+  .wishlist-item details summary { min-width:24px; text-align:center; }
+  @media (max-width:700px) { .wishlist-item details summary { min-width:32px; min-height:32px; line-height:32px; } }
   .wish-content { flex:1 1 80px; min-width:0; overflow-wrap:anywhere; }
   .wish-content > span { display:block; }
   .wish-link { display:block; color:#8a1129; font-size:11px; margin-top:3px; overflow-wrap:anywhere; word-break:break-word; }
@@ -321,6 +327,7 @@
         <textarea id="text" placeholder="what happened today?"></textarea>
         <label>add pictures <input id="pics" type="file" accept="image/*" multiple></label>
         <button id="saveBtn">save entry</button>
+        <small id="draftSync" class="wishlist-note" role="status"></small>
         <button id="cancel" hidden>cancel editing</button>
       </section>
       <section data-tab="calendar">
@@ -347,6 +354,7 @@
         </div>
         <div id="gallery"></div>
         <button id="galleryMore" class="gallery-more" type="button" hidden>more photos</button>
+        <small id="bookmarkSync" class="wishlist-note" role="status"></small>
         <div id="savedEntries" hidden></div>
       </section>
       <section data-tab="wishlist">
@@ -356,6 +364,7 @@
           <input id="wishLink" type="url" inputmode="url" placeholder="website link (optional)" aria-label="website link" maxlength="2048">
           <label for="wishImage">image (optional)<input id="wishImage" type="file" accept="image/*"></label>
           <button id="wishAdd" type="button">add</button>
+          <label id="wishRemoveLabel" hidden><input id="wishRemoveImage" type="checkbox"> remove current image</label>
         </div>
         <div id="wishlist" aria-live="polite"></div>
         <small id="wishStatus" class="wishlist-note" role="status"></small>
@@ -468,7 +477,80 @@ const picsOf = e => photoCache.get(e.id) || emptyPics;
 let bookmarkOnly = false;
 const storageKey = suffix => "day-by-day:" + $("who").value + ":" + suffix;
 const readLocal = key => { try { return JSON.parse(localStorage.getItem(key) || "[]"); } catch { return []; } };
-let bookmarks = [];
+let bookmarks = [], activeUserId = null, syncRunning = false, syncAgain = false, syncTimer;
+const BOOKMARK_TABLE = "day_by_day_bookmarks", DRAFT_TABLE = "day_by_day_drafts";
+function localSet(key, value) { try { localStorage.setItem(storageKey(key), JSON.stringify(value)); } catch {} }
+function localGet(key, fallback) { try { const raw = localStorage.getItem(storageKey(key)); return raw === null ? fallback : JSON.parse(raw); } catch { return fallback; } }
+let bookmarkPending = new Map(), draftRecord = null;
+function queueSync(delay=650) {
+  clearTimeout(syncTimer);
+  if (!activeUserId || $("app").hidden) return;
+  syncTimer = setTimeout(syncPersonal, delay);
+}
+function toggleBookmark(id) {
+  id = String(id);
+  const added = !bookmarks.includes(id);
+  bookmarks = added ? [...bookmarks, id] : bookmarks.filter(v => v !== id);
+  bookmarkPending.set(id, added);
+  localSet("bookmarks", bookmarks);
+  localSet("bookmark-pending", [...bookmarkPending]);
+  draw();
+  queueSync(0);
+}
+async function syncPersonal() {
+  if (!activeUserId) return;
+  if (syncRunning) { syncAgain = true; return; }
+  syncRunning = true;
+  const owner = activeUserId;
+  try {
+    await Promise.all([syncBookmarks(owner), syncDraft(owner)]);
+  } finally {
+    syncRunning = false;
+    if (syncAgain) { syncAgain = false; queueSync(0); }
+  }
+}
+async function syncBookmarks(owner) {
+  try {
+    const {data,error} = await db.from(BOOKMARK_TABLE).select("entry_id").eq("owner_id", owner);
+    if (error) throw error;
+    if (activeUserId !== owner) return;
+    const remote = new Set((data || []).map(r => String(r.entry_id)));
+    if (!localGet("bookmarks-migrated", false)) {
+      for (const id of bookmarks) if (!bookmarkPending.has(id) && !remote.has(id)) bookmarkPending.set(id, true);
+      localSet("bookmark-pending", [...bookmarkPending]);
+      localSet("bookmarks-migrated", true);
+    }
+    for (const [id,added] of [...bookmarkPending]) {
+      const result = added
+        ? await db.from(BOOKMARK_TABLE).upsert({owner_id:owner, entry_id:id}, {onConflict:"owner_id,entry_id",ignoreDuplicates:true})
+        : await db.from(BOOKMARK_TABLE).delete().eq("owner_id",owner).eq("entry_id",id);
+      if (result.error) throw result.error;
+      if (activeUserId !== owner) return;
+      if (added) remote.add(id); else remote.delete(id);
+      if (bookmarkPending.get(id) === added) bookmarkPending.delete(id);
+      localSet("bookmark-pending", [...bookmarkPending]);
+    }
+    for (const [id,added] of bookmarkPending) { if (added) remote.add(id); else remote.delete(id); }
+    const next = [...remote];
+    const changed = next.length !== bookmarks.length || next.some(id => !bookmarks.includes(id));
+    bookmarks = next; localSet("bookmarks", bookmarks);
+    $("bookmarkSync").textContent = "";
+    if (changed && !$("app").hidden) draw();
+  } catch (error) {
+    console.warn("bookmark sync:", error);
+    $("bookmarkSync").textContent = "bookmarks saved on this device · sync unavailable";
+  }
+}
+function initPersonal(user) {
+  activeUserId = user.id;
+  bookmarks = readLocal(storageKey("bookmarks")).map(String);
+  bookmarkPending = new Map(localGet("bookmark-pending", []));
+  draftRecord = localGet("draft-record", null);
+  const old = localGet("draft", null);
+  if (!draftRecord && old) draftRecord = {draft:old,updatedAt:0,dirty:true};
+  queueSync(0);
+}
+let wishEditing = null;
 let wishes = [], wishReady = false, wishBusy = false, wishRequest = 0, wishAttachmentsReady = false;
 const WISH_TABLE = "day_by_day_wishlist";
 async function loadWishlist() {
@@ -503,6 +585,8 @@ function drawWishlist() {
   const list = $("wishlist");
   list.replaceChildren();
   $("wishAdd").disabled = !wishReady || wishBusy;
+  $("wishToggle").disabled = wishBusy;
+  $("wishRemoveImage").disabled = wishBusy || !wishAttachmentsReady;
   $("wishInput").disabled = wishBusy;
   $("wishLink").disabled = !wishAttachmentsReady || wishBusy;
   $("wishImage").disabled = !wishAttachmentsReady || wishBusy;
@@ -543,17 +627,20 @@ function drawWishlist() {
     }
     row.append(content, meta);
     if (item.who === $("who").value) {
-      const remove = button("×", async () => {
+      const remove = button("delete", async () => {
         if (wishBusy || !confirm("remove this wishlist item?")) return;
         wishBusy = true; drawWishlist();
         try {
           await run(db.from(WISH_TABLE).delete().eq("id", item.id));
+          if (wishEditing?.id === item.id) setWishComposer(false);
           await loadWishlist();
         } catch {} finally { wishBusy = false; drawWishlist(); }
       });
       remove.setAttribute("aria-label", "remove " + item.text);
       remove.disabled = wishBusy;
-      row.append(remove);
+      const edit = button("edit", () => editWish(item));
+      edit.disabled = wishBusy;
+      row.append(menu(edit, remove));
     }
     list.append(row);
   });
@@ -604,7 +691,6 @@ function show(t) {
   document.querySelectorAll("[data-tab]").forEach(x => x.hidden = !x.dataset.tab.split(" ").includes(t));
   document.querySelectorAll("[data-go]").forEach(x => x.classList.toggle("on", x.dataset.go === t));
   $("form").hidden = !writing || (!editing && t !== "today");
-  bookmarks = readLocal(storageKey("bookmarks"));
   draw();
   if (t === "wishlist") loadWishlist();
 }
@@ -651,7 +737,6 @@ async function run(query) {
 }
 const tableVersions = {entries:0, goals:0, comments:0};
 async function load(...tables) {
-  bookmarks = readLocal(storageKey("bookmarks"));
   if (!tables.length) tables = ["entries", "goals", "comments"];
   const results = await Promise.allSettled([...new Set(tables)].map(async table => {
     const version = ++tableVersions[table];
@@ -680,7 +765,7 @@ function invalidatePhoto(id) {
 }
 function savedEntriesNow() {
   const ids = new Set(bookmarks);
-  return entries.filter(e => e.who !== $("who").value && ids.has(e.id));
+  return entries.filter(e => e.who !== $("who").value && ids.has(String(e.id)));
 }
 function diaryRows() {
   return tab === "gallery" && bookmarkOnly ? savedEntriesNow() :
@@ -881,12 +966,8 @@ function draw() {
     if (e.mood) head.append(el("span", e.mood, "title"));
     const actions = el("div", "", "entry-actions");
     if (e.who !== $("who").value) {
-      const mark = button(bookmarks.includes(e.id) ? "★" : "☆", () => {
-        bookmarks = bookmarks.includes(e.id) ? bookmarks.filter(id => id !== e.id) : [...bookmarks, e.id];
-        localStorage.setItem(storageKey("bookmarks"), JSON.stringify(bookmarks));
-        draw();
-      });
-      mark.title = bookmarks.includes(e.id) ? "remove bookmark" : "bookmark this memory";
+      const mark = button(bookmarks.includes(String(e.id)) ? "★" : "☆", () => toggleBookmark(e.id));
+      mark.title = bookmarks.includes(String(e.id)) ? "remove bookmark" : "bookmark this memory";
       mark.setAttribute("aria-label", mark.title);
       actions.append(mark);
     }
@@ -1077,7 +1158,9 @@ function draw() {
       remove.setAttribute("aria-label", "remove " + item.t);
       row.append(label);
       const date = dateFor(item); if (date) row.append(date);
-      row.append(remove);
+      const edit = button("edit", () => editWish(item));
+      edit.disabled = wishBusy;
+      row.append(menu(edit, remove));
       tools.append(row);
     });
     const add = el("input");
@@ -1157,21 +1240,55 @@ async function shrink(file) {
   if (img.close) img.close();
   return result;
 }
+function storeDraftRecord(record) {
+  draftRecord = record;
+  localSet("draft-record", record);
+  if (record.draft) localSet("draft", record.draft);
+  else { try { localStorage.removeItem(storageKey("draft")); } catch {} }
+}
+function recordDraft(draft) {
+  const updatedAt = Math.max(Date.now(), (draftRecord?.updatedAt || 0) + 1);
+  storeDraftRecord({draft,updatedAt,dirty:true});
+  queueSync();
+}
 function saveDraft() {
   if (!writing || editing || $("app").hidden) return;
   const draft = { mood: $("mood").value, body: $("text").value, face };
-  try { localStorage.setItem(storageKey("draft"), JSON.stringify(draft)); } catch {}
+  const value = draft.mood || draft.body || draft.face ? draft : null;
+  if (JSON.stringify(value) !== JSON.stringify(draftRecord?.draft ?? null)) recordDraft(value);
 }
 function restoreDraft() {
-  const draft = readDraft();
-  if (!draft) return;
-  $("mood").value = draft.mood || "";
-  $("text").value = draft.body || "";
-  pick(draft.face || "");
+  const draft = draftRecord?.draft;
+  $("mood").value = draft?.mood || "";
+  $("text").value = draft?.body || "";
+  const wasWriting = writing;
+  writing = false; pick(draft?.face || ""); writing = wasWriting;
   grow();
 }
-function readDraft() {
-  try { return JSON.parse(localStorage.getItem(storageKey("draft")) || "null"); } catch { return null; }
+async function syncDraft(owner) {
+  try {
+    const {data,error} = await db.from(DRAFT_TABLE).select("draft,updated_at").eq("owner_id",owner).maybeSingle();
+    if (error) throw error;
+    if (activeUserId !== owner) return;
+    const remoteTime = data ? Date.parse(data.updated_at) : -1;
+    let local = draftRecord;
+    if (local?.dirty && (!data || local.updatedAt > remoteTime)) {
+      // import legacy drafts only if the account has no remote record
+      if (!local.updatedAt) { local = {...local,updatedAt:Date.now()}; storeDraftRecord(local); }
+      const result = await db.from(DRAFT_TABLE).upsert({owner_id:owner,draft:local.draft,updated_at:new Date(local.updatedAt).toISOString()}, {onConflict:"owner_id"});
+      if (result.error) throw result.error;
+      if (activeUserId !== owner) return;
+      if (draftRecord === local) storeDraftRecord({...local,dirty:false});
+    } else if (data && (!local || remoteTime >= local.updatedAt)) {
+      const changed = JSON.stringify(local?.draft ?? null) !== JSON.stringify(data.draft);
+      storeDraftRecord({draft:data.draft,updatedAt:remoteTime,dirty:false});
+      if (changed && writing && !editing) restoreDraft();
+    }
+    $("draftSync").textContent = "";
+  } catch (error) {
+    console.warn("draft sync:",error);
+    $("draftSync").textContent = "draft saved on this device · sync unavailable";
+  }
 }
 function resetForm() {
   editing = null;
@@ -1207,9 +1324,9 @@ $("faces").append(...Object.keys(MOUTHS).map(k => {
 }));
 function open_(user) {
   $("who").value = user.email.split("@")[0];
-  bookmarks = readLocal(storageKey("bookmarks"));
   $("login").hidden = true;
   $("app").hidden = $("top").hidden = false;
+  initPersonal(user);
   show("today");
   load().catch(error => console.error("day by day data load:", error));
 }
@@ -1269,6 +1386,8 @@ $("logout").onclick = async () => {
   $("logout").disabled = true;
   try { saveDraft(); } catch {}
   rememberLogout();
+  clearTimeout(syncTimer);
+  const pendingSync = syncPersonal();
 
   // Hide private content immediately, even when the phone is offline.
   if ($("big").open) $("big").close();
@@ -1284,6 +1403,8 @@ $("logout").onclick = async () => {
 
   let timeout;
   try {
+    // Give pending edits a short chance to reach the server; local copies remain if offline.
+    await Promise.race([pendingSync, new Promise(resolve => setTimeout(resolve, 1200))]);
     // Limit logout to this browser rather than revoking every device's session.
     const result = await Promise.race([
       db.auth.signOut({scope:"local"}),
@@ -1323,6 +1444,7 @@ try {
   db.channel("live")
     .on("postgres_changes", { event: "*", schema: "public" }, payload => {
       if ($("app").hidden) return;
+      if ([BOOKMARK_TABLE,DRAFT_TABLE].includes(payload.table)) { queueSync(400); return; }
       if (payload.table === WISH_TABLE) { if (tab === "wishlist") loadWishlist(); return; }
       if (payload.table === "entries") {
         const row = payload.new || {};
@@ -1363,7 +1485,7 @@ $("saveBtn").onclick = async () => {
       await run(db.from("entries").insert(row));
     }
     if (!editing) {
-      try { localStorage.removeItem(storageKey("draft")); } catch {}
+      recordDraft(null);
     }
     resetForm();
     load("entries");
@@ -1372,7 +1494,24 @@ $("saveBtn").onclick = async () => {
 };
 $("showPhotos").onclick = () => { bookmarkOnly = false; opened.clear(); draw(); };
 $("showBookmarks").onclick = () => { bookmarkOnly = true; opened.clear(); draw(); };
+function editWish(item) {
+  if (wishBusy) return;
+  $("wishStatus").textContent = "";
+  wishEditing = item;
+  $("wishInput").value = item.text || "";
+  $("wishLink").value = item.link_url || "";
+  $("wishImage").value = "";
+  $("wishRemoveImage").checked = false;
+  setWishComposer(true);
+}
 function setWishComposer(open) {
+  if (!open) {
+    wishEditing = null;
+    $("wishInput").value = $("wishLink").value = $("wishImage").value = "";
+    $("wishRemoveImage").checked = false;
+  }
+  $("wishRemoveLabel").hidden = !open || !validWishImage(wishEditing?.image_data);
+  $("wishAdd").textContent = wishEditing ? "save" : "add";
   $("wishComposer").hidden = !open;
   $("wishToggle").textContent = open ? "−" : "+";
   $("wishToggle").setAttribute("aria-expanded", String(open));
@@ -1385,6 +1524,8 @@ async function addWishlistItem() {
   if (!wishReady || wishBusy) return;
   const rawLink = linkField.value.trim();
   const file = imageField.files?.[0];
+  const editingWish = wishEditing;
+  const removeImage = $("wishRemoveImage").checked;
   const url = safeWishLink(rawLink);
   if (rawLink && !url) { $("wishStatus").textContent = "enter a valid http or https website link."; return; }
   if ((rawLink || file) && !wishAttachmentsReady) {
@@ -1399,13 +1540,16 @@ async function addWishlistItem() {
   $("wishStatus").textContent = file ? "preparing image..." : "saving wish...";
   try {
     const row = {text:value};
-    if (url) row.link_url = url;
+    if (wishAttachmentsReady && (url || editingWish)) row.link_url = url || null;
+    if (wishAttachmentsReady && editingWish && removeImage) row.image_data = null;
     if (file) {
       const image = await shrink(file);
       if (!validWishImage(image)) throw new Error("could not compress the image to a suitable size");
       row.image_data = image;
     }
-    const { error } = await db.from(WISH_TABLE).insert(row);
+    const { error } = editingWish
+      ? await db.from(WISH_TABLE).update(row).eq("id",editingWish.id).select("id").single()
+      : await db.from(WISH_TABLE).insert(row);
     if (error) throw error;
     input.value = linkField.value = imageField.value = "";
     setWishComposer(false);
@@ -1417,7 +1561,7 @@ async function addWishlistItem() {
 $("wishAdd").onclick = addWishlistItem;
 for (const id of ["wishInput", "wishLink"]) $(id).onkeydown = event => {
   if (event.key === "Enter") { event.preventDefault(); addWishlistItem(); }
-  if (event.key === "Escape") setWishComposer(false);
+  if (event.key === "Escape" && !wishBusy) setWishComposer(false);
 };
 $("wishImport").onclick = async () => {
   const old = readLocal(storageKey("secret-wishlist"));
@@ -1430,7 +1574,16 @@ $("wishImport").onclick = async () => {
     await loadWishlist();
   } catch {} finally { wishBusy = false; drawWishlist(); }
 };
-window.addEventListener("focus", () => { if (!$("app").hidden && tab === "wishlist") loadWishlist(); });
+function refreshPersonal() {
+  if ($("app").hidden) return;
+  queueSync(0);
+  if (tab === "wishlist") loadWishlist();
+}
+window.addEventListener("focus", refreshPersonal);
+window.addEventListener("online", refreshPersonal);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshPersonal(); else saveDraft(); });
+// Low-cost refresh while the page is open, including projects without Realtime enabled.
+setInterval(() => { if (!document.hidden && !$("app").hidden) queueSync(0); }, 20000);
 window.addEventListener("beforeunload", saveDraft);
 $("goalBtn").onclick = async () => {
   if (!$("goal").value.trim()) return;

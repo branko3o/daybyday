@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>our days</title>
+<title>day by day</title>
 <style>
   * { box-sizing:border-box; }
   #month { text-transform:lowercase; }
@@ -26,8 +26,6 @@
   #cal .sel { outline:3px solid #c9a46a; }
   .nav { display:flex; justify-content:space-between; align-items:center; }
   #login { max-width:320px; margin:40px auto; }
-  #app { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:12px; align-items:start; }
-  @media (max-width:700px) { #app { grid-template-columns:minmax(0,1fr); } }
   #faces button, .face { background:none; border:2px solid transparent; padding:1px; vertical-align:middle; }
   #faces button.on { border-color:#9c1530; background:#f6d9a8; }
   #faces img, .face, #cal img { display:inline-block; width:30px; height:30px; margin:0; }
@@ -64,13 +62,6 @@
   #gallery:empty::after { content:"no pictures yet."; }
   @media (max-width:700px) {
     body { padding:6px; font-size:15px; }
-    #app { display:flex; flex-direction:column; align-items:stretch; gap:0; }
-    #app > div { display:contents; }
-    #app > div:first-child > section:nth-child(1) { order:1; }
-    #app > div:first-child > section:nth-child(2) { order:2; }
-    #app > div:first-child > section:nth-child(3) { order:5; }
-    #app > div:last-child > section:nth-child(1) { order:3; }
-    #app > div:last-child > section:nth-child(2) { order:4; }
     input, textarea, select { font-size:16px; }
     button, summary { min-height:40px; min-width:40px; }
     #cal, .nav { max-width:none; }
@@ -80,13 +71,27 @@
     #gallery { display:grid; grid-template-columns:repeat(3,1fr); }
     #gallery img { width:100%; height:auto; aspect-ratio:1; }
   }
+  .wrap { max-width:620px; }
+  #top { text-align:center; color:#f6d9a8; margin-bottom:8px; }
+  #top select { width:auto; appearance:none; border:0; background:none; color:#f6d9a8; font-weight:bold; opacity:1; padding:0; }
+  nav { display:flex; gap:4px; margin-bottom:8px; }
+  nav button { flex:1; }
+  nav button.on { background:#fdf6f0; color:#740b20; font-weight:bold; }
+  #write { width:100%; margin:0 0 8px; }
+  #entries .box, #goals .box { border:1px solid #ead9d9; border-radius:8px; }
+  .head { font-size:15px; font-weight:bold; margin-bottom:6px; }
+  @media (max-width:700px) {
+    body { padding-bottom:calc(70px + env(safe-area-inset-bottom)); }
+    nav { position:fixed; left:0; right:0; bottom:0; z-index:5; margin:0; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); background:#24030a; }
+    nav button { font-size:13px; padding:4px 2px; }
+  }
   [hidden] { display:none !important; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>♥ our days ♥</h1>
-  <p style="text-align:center"><button id="logout" hidden>log out</button></p>
+  <h1>day by day</h1>
+  <div id="top" hidden><label>logged in as <select id="who" disabled></select></label> <button id="logout">log out</button></div>
   <section id="login">
     <input id="code" type="password" placeholder="your password">
     <button id="loginBtn">enter</button>
@@ -94,10 +99,10 @@
   </section>
 
   <div id="app" hidden>
-    <div>
-      <section>
+      <nav><button data-go="today">today</button><button data-go="calendar">calendar</button><button data-go="bucket">bucket list</button><button data-go="gallery">gallery</button></nav>
+      <button id="write" data-tab="today">write entry</button>
+      <section id="form" hidden>
         <h2 id="formTitle">write about today</h2>
-        <label>logged in as <select id="who" disabled></select></label>
         <div id="faces"></div>
         <input id="mood" placeholder="how did you feel?">
         <textarea id="text" placeholder="what happened today?"></textarea>
@@ -105,29 +110,26 @@
         <button id="saveBtn">save entry</button>
         <button id="cancel" hidden>cancel editing</button>
       </section>
-      <section>
-        <h2>entries</h2>
-        <div id="entries"></div>
-      </section>
-      <section>
-        <h2>photo gallery</h2>
-        <div id="gallery"></div>
-      </section>
-    </div>
-    <div>
-    <section>
+      <section data-tab="calendar">
       <h2>our calendar</h2>
       <div class="nav"><button id="prev">&lt;&lt;</button><b id="month"></b><button id="next">&gt;&gt;</button></div>
       <div id="cal"></div>
     </section>
-    <section>
+      <section data-tab="today calendar">
+        
+        <div id="entries"></div>
+      </section>
+      <section data-tab="bucket">
       <h2>bucket list</h2>
       <input id="goal" placeholder="something to do together">
       <label>steps (for 1/5 progress) <input id="steps" type="number" min="1" value="1"></label>
       <button id="goalBtn">add</button>
       <div id="goals"></div>
     </section>
-    </div>
+      <section data-tab="gallery">
+        <h2>photo gallery</h2>
+        <div id="gallery"></div>
+      </section>
   </div>
 </div>
 
@@ -177,6 +179,15 @@ function menu(...buttons) {
   d.append(el("summary", "⋯"), list);
   return d;
 }
+let tab = "today", writing = false;
+function show(t) {
+  tab = t;
+  if (t === "today") { picked = iso(new Date()); shown = new Date(); }
+  document.querySelectorAll("[data-tab]").forEach(x => x.hidden = !x.dataset.tab.split(" ").includes(t));
+  document.querySelectorAll("[data-go]").forEach(x => x.classList.toggle("on", x.dataset.go === t));
+  $("form").hidden = !writing;
+  draw();
+}
 function el(tag, text, cls) {
   const e = document.createElement(tag);
   if (text) e.textContent = text;
@@ -219,10 +230,12 @@ function draw() {
   const list = entries.filter(e => e.day === picked);
   $("entries").replaceChildren(el("p", picked), ...list.map(e => {
     const box = el("div", "", "box");
-    box.append(el("b", e.who), " ");
-    if (MOUTHS[e.face]) box.append(faceImg(e.face), " ");
-    if (e.posted_at) box.append(el("small", " · " + new Date(e.posted_at).toLocaleTimeString("sk-SK", { hour: "2-digit", minute: "2-digit" })));
-    if (e.mood) box.append(el("div", e.mood, "feeling"));
+    const head = el("div", "", "head");
+    head.append(e.who);
+    if (e.mood) head.append(" · " + e.mood);
+    if (MOUTHS[e.face]) head.append(" ", faceImg(e.face));
+    if (e.posted_at) head.append(" ", el("small", new Date(e.posted_at).toLocaleTimeString("sk-SK", { hour: "2-digit", minute: "2-digit" })));
+    box.append(head);
     box.append(el("div", e.body));
     for (const src of e.pics || []) {
       const img = el("img");
@@ -240,6 +253,8 @@ function draw() {
       $("formTitle").textContent = "edit entry from " + e.day;
       $("saveBtn").textContent = "save changes";
       $("cancel").hidden = false;
+      writing = true;
+      $("form").hidden = false;
       $("formTitle").scrollIntoView();
     }), button("delete", async () => {
       if (!confirm("delete this entry?")) return;
@@ -339,6 +354,8 @@ async function shrink(file) {
 }
 function resetForm() {
   editing = null;
+  writing = false;
+  $("form").hidden = true;
   pick("");
   $("mood").value = $("text").value = $("pics").value = "";
   $("formTitle").textContent = "write about today";
@@ -348,6 +365,13 @@ function resetForm() {
 
 $("who").replaceChildren(...NAMES.map(n => el("option", n)));
 $("cancel").onclick = resetForm;
+$("write").onclick = () => {
+  if (writing && !editing) return resetForm();
+  resetForm();
+  writing = true;
+  $("form").hidden = false;
+};
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => show(b.dataset.go));
 $("prev").onclick = () => { shown = new Date(shown.getFullYear(), shown.getMonth() - 1, 1); draw(); };
 $("next").onclick = () => { shown = new Date(shown.getFullYear(), shown.getMonth() + 1, 1); draw(); };
 $("faces").append(...Object.keys(MOUTHS).map(k => {
@@ -359,7 +383,8 @@ $("faces").append(...Object.keys(MOUTHS).map(k => {
 function open_(user) {
   $("who").value = user.email.split("@")[0];
   $("login").hidden = true;
-  $("app").hidden = $("logout").hidden = false;
+  $("app").hidden = $("top").hidden = false;
+  show("today");
   load();
 }
 $("loginBtn").onclick = async () => {

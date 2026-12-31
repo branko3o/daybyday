@@ -49,6 +49,15 @@
   dialog { padding:6px; border:2px solid #c9a46a; border-radius:8px; cursor:zoom-out; }
   dialog::backdrop { background:#000c; }
   dialog img { max-width:88vw; max-height:85vh; margin:0; }
+  #entries .box, #goals .box { border:1px solid #dcc0c3; border-left:4px solid #9c1530; border-radius:6px; background:#fff; padding:8px 10px; margin-top:10px; }
+  .row { display:flex; gap:4px; align-items:center; margin-top:6px; white-space:normal; }
+  .row input { flex:1; min-width:0; }
+  details { float:right; position:relative; margin-left:6px; white-space:normal; }
+  summary { cursor:pointer; list-style:none; font-weight:bold; font-size:18px; padding:0 6px; }
+  summary::-webkit-details-marker { display:none; }
+  details div { position:absolute; right:0; z-index:2; display:grid; min-width:110px; background:#fff; border:1px solid #9c1530; border-radius:6px; padding:4px; }
+  #gallery { display:flex; flex-wrap:wrap; gap:6px; }
+  #gallery img { width:80px; height:80px; object-fit:cover; margin:0; cursor:zoom-in; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -78,6 +87,10 @@
         <h2>entries</h2>
         <div id="entries"></div>
       </section>
+      <section>
+        <h2>photo gallery</h2>
+        <div id="gallery"></div>
+      </section>
     </div>
     <div>
     <section>
@@ -86,9 +99,10 @@
       <div id="cal"></div>
     </section>
     <section>
-      <h2>goals for 2027</h2>
-      <input id="goal" placeholder="new goal">
-      <button id="goalBtn">add goal</button>
+      <h2>bucket list</h2>
+      <input id="goal" placeholder="something to do together">
+      <label>steps (for 1/5 progress) <input id="steps" type="number" min="1" value="1"></label>
+      <button id="goalBtn">add</button>
       <div id="goals"></div>
     </section>
     </div>
@@ -132,6 +146,14 @@ function faceImg(k) {
 function pick(k) {
   face = k;
   [...$("faces").children].forEach(b => b.classList.toggle("on", b.title === k));
+}
+const drafts = {};
+function zoom(src) { $("big").firstElementChild.src = src; $("big").showModal(); }
+function menu(...buttons) {
+  const d = el("details"), list = el("div");
+  list.append(...buttons);
+  d.append(el("summary", "⋯"), list);
+  return d;
 }
 function el(tag, text, cls) {
   const e = document.createElement(tag);
@@ -184,11 +206,11 @@ function draw() {
       const img = el("img");
       img.src = src; img.alt = "diary picture"; img.className = "thumb";
       img.tabIndex = 0;
-      img.onclick = () => { $("big").firstElementChild.src = src; $("big").showModal(); };
+      img.onclick = () => zoom(src);
       img.onkeydown = k => { if (k.key === "Enter") img.onclick(); };
       box.append(img);
     }
-    box.append(button("edit", () => {
+    box.prepend(menu(button("edit", () => {
       editing = e.id;
       $("who").value = e.who; $("mood").value = e.mood || ""; $("text").value = e.body || "";
       $("pics").value = "";
@@ -197,34 +219,47 @@ function draw() {
       $("saveBtn").textContent = "save changes";
       $("cancel").hidden = false;
       $("formTitle").scrollIntoView();
-    }), " ", button("delete", async () => {
+    }), button("delete", async () => {
       if (!confirm("delete this entry?")) return;
       await run(db.from("entries").delete().eq("id", e.id));
       if (editing === e.id) resetForm();
       load();
-    }));
+    })));
     const hearts = e.hearts || [], me = $("who").value;
-    box.append(" ", button((hearts.includes(me) ? "♥ " : "♡ ") + hearts.length, async () => {
+    const row = el("div", "", "row");
+    row.append(button((hearts.includes(me) ? "♥ " : "♡ ") + hearts.length, async () => {
       const name = $("who").value;
       const next = hearts.includes(name) ? hearts.filter(n => n !== name) : [...hearts, name];
       await run(db.from("entries").update({ hearts: next }).eq("id", e.id));
       load();
     }));
-    if (hearts.length) box.append(" " + hearts.join(", "));
+    if (hearts.length) box.append(el("small", "♥ " + hearts.join(", ")));
     for (const c of comments.filter(c => c.entry_id === e.id))
       box.append(el("div", c.who + ": " + c.body, "comment"));
     const input = el("input");
     input.placeholder = "write a comment";
-    box.append(input, button("comment", async () => {
+    input.value = drafts[e.id] || "";
+    input.oninput = () => drafts[e.id] = input.value;
+    row.append(input, button("comment", async () => {
       if (!input.value.trim()) return;
       await run(db.from("comments").insert({ entry_id: e.id, who: $("who").value, body: input.value }));
+      delete drafts[e.id];
+      input.value = "";
       load();
     }));
+    box.append(row);
     return box;
   }));
   if (!list.length) $("entries").append(el("p", "no entries on this day."));
   for (const g of goals.filter(g => g.done && g.done_on === picked))
     $("entries").append(el("div", "★ completed: " + g.title, "box"));
+
+  $("gallery").replaceChildren(...[...entries].reverse().flatMap(e => (e.pics || []).map(src => {
+    const img = el("img");
+    img.src = src; img.alt = "picture from " + e.day; img.title = e.day;
+    img.onclick = () => zoom(src);
+    return img;
+  })));
 
   $("goals").replaceChildren(...goals.map(g => {
     const box = el("div", "", g.done ? "box done" : "box");
@@ -242,18 +277,34 @@ function draw() {
       await run(db.from("goals").update({ notes: notes.value }).eq("id", g.id));
       g.notes = notes.value;
     };
-    box.append(tick, " ", el("b", g.title));
-    if (g.done && g.done_on) box.append(el("div", "completed " + g.done_on));
-    box.append(notes, button("edit name", async () => {
-      const title = prompt("new goal name", g.title)?.trim();
+    const total = g.total || 1, done = g.progress || 0;
+    const setProgress = async (n, t = total) => {
+      const full = n >= t;
+      await run(db.from("goals").update({ progress: n, total: t, done: full, done_on: full ? g.done_on || iso(new Date()) : null }).eq("id", g.id));
+      load();
+    };
+    tick.onchange = () => setProgress(tick.checked ? total : 0);
+    box.append(menu(button("edit name", async () => {
+      const title = prompt("new name", g.title)?.trim();
       if (!title) return;
       await run(db.from("goals").update({ title }).eq("id", g.id));
       load();
-    }), " ", button("delete", async () => {
-      if (!confirm("delete this goal?")) return;
+    }), button("set steps", () => {
+      const t = parseInt(prompt("how many steps?", total));
+      if (t > 0) setProgress(Math.min(done, t), t);
+    }), button("delete", async () => {
+      if (!confirm("delete this?")) return;
       await run(db.from("goals").delete().eq("id", g.id));
       load();
-    }));
+    })), tick, " ", el("b", g.title));
+    if (total > 1) {
+      const row = el("div", "", "row");
+      row.append(button("-", () => setProgress(Math.max(0, done - 1))), el("b", done + "/" + total),
+        button("+", () => setProgress(Math.min(total, done + 1))));
+      box.append(row);
+    }
+    if (g.done && g.done_on) box.append(el("div", "completed " + g.done_on));
+    box.append(notes);
     return box;
   }));
 }
@@ -299,6 +350,15 @@ $("loginBtn").onclick = async () => {
   open_();
 };
 $("logout").onclick = async () => { await db.auth.signOut(); location.reload(); };
+let timer;
+function refresh() {
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    const busy = document.activeElement.closest("#entries, #goals") && document.activeElement.matches("input:not([type=checkbox]), textarea");
+    if (busy || document.querySelector("details[open]")) refresh(); else load();
+  }, 1000);
+}
+db.channel("live").on("postgres_changes", { event: "*", schema: "public" }, refresh).subscribe();
 db.auth.getSession().then(({ data }) => { if (data.session) open_(); });
 $("saveBtn").onclick = async () => {
   const files = [...$("pics").files];
@@ -321,8 +381,9 @@ $("saveBtn").onclick = async () => {
 };
 $("goalBtn").onclick = async () => {
   if (!$("goal").value.trim()) return;
-  await run(db.from("goals").insert({ title: $("goal").value }));
+  await run(db.from("goals").insert({ title: $("goal").value, total: Math.max(1, parseInt($("steps").value) || 1) }));
   $("goal").value = "";
+  $("steps").value = 1;
   load();
 };
 </script>

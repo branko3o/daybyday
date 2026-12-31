@@ -85,6 +85,29 @@
     nav { position:fixed; left:0; right:0; bottom:0; z-index:5; margin:0; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); background:#24030a; }
     nav button { font-size:13px; padding:4px 2px; }
   }
+  textarea { resize:none; field-sizing:content; min-height:56px; }
+  #text { overflow:hidden; }
+  .head { display:flex; align-items:center; gap:6px; white-space:normal; }
+  .head .face { flex:none; width:26px; height:26px; }
+  .head .title { min-width:0; }
+  .head small { margin-left:auto; font-size:10px; font-weight:normal; color:#96787c; }
+  .head details { float:none; margin:0; }
+  .head > details:not(small + details) { margin-left:auto; }
+  #cal, .nav { max-width:none; }
+  .nav { margin-bottom:8px; }
+  #month { font:bold 17px Georgia,serif; color:#740b20; }
+  .nav button { width:36px; height:32px; }
+  #cal { gap:4px; }
+  #cal > b { font-size:11px; color:#96787c; padding-bottom:2px; }
+  #cal button { aspect-ratio:1; min-height:0; min-width:0; display:block; line-height:1.2; background:#f6ebe6; border:0; border-radius:8px; color:#2b0b10; }
+  #cal button.has { background:#9c1530; color:#fff; }
+  #cal button.today { box-shadow:inset 0 0 0 2px #9c1530; }
+  #cal button.sel { outline:3px solid #c9a46a; }
+  #cal img { display:inline-block; width:14px; height:14px; margin:0; }
+  progress { flex:1; height:12px; accent-color:#9c1530; }
+  .item label { flex:1; min-width:0; }
+  .item.checked span { text-decoration:line-through; color:#96787c; }
+  .item button { padding:0 8px; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -122,7 +145,7 @@
       <section data-tab="bucket">
       <h2>bucket list</h2>
       <input id="goal" placeholder="something to do together">
-      <label>steps (for 1/5 progress) <input id="steps" type="number" min="1" value="1"></label>
+      <label>how many? (10 for "finish 10 games") <input id="steps" type="number" min="1" value="1"></label>
       <button id="goalBtn">add</button>
       <div id="goals"></div>
     </section>
@@ -188,6 +211,11 @@ function show(t) {
   $("form").hidden = !writing;
   draw();
 }
+function grow() {
+  const t = $("text");
+  t.style.height = "auto";
+  t.style.height = t.scrollHeight + 2 + "px";
+}
 function el(tag, text, cls) {
   const e = document.createElement(tag);
   if (text) e.textContent = text;
@@ -221,7 +249,9 @@ function draw() {
     const b = button(String(d), () => { picked = day; draw(); });
     if (entries.some(e => e.day === day)) b.className = "has";
     if (goals.some(g => g.done && g.done_on === day)) b.textContent = d + " ★";
-    for (const e of entries.filter(e => e.day === day && MOUTHS[e.face])) b.append(faceImg(e.face));
+    const moods = entries.filter(e => e.day === day && MOUTHS[e.face]);
+    if (moods.length) b.append(el("br"), ...moods.slice(0, 2).map(e => faceImg(e.face)));
+    if (day === iso(new Date())) b.classList.add("today");
     if (day === picked) b.classList.add("sel");
     cells.push(b);
   }
@@ -231,10 +261,10 @@ function draw() {
   $("entries").replaceChildren(el("p", picked), ...list.map(e => {
     const box = el("div", "", "box");
     const head = el("div", "", "head");
-    head.append(e.who);
-    if (e.mood) head.append(" · " + e.mood);
-    if (MOUTHS[e.face]) head.append(" ", faceImg(e.face));
-    if (e.posted_at) head.append(" ", el("small", new Date(e.posted_at).toLocaleTimeString("sk-SK", { hour: "2-digit", minute: "2-digit" })));
+    head.append(el("span", e.who));
+    if (MOUTHS[e.face]) head.append(faceImg(e.face));
+    if (e.mood) head.append(el("span", e.mood, "title"));
+    if (e.posted_at) head.append(el("small", new Date(e.posted_at).toLocaleTimeString("sk-SK", { hour: "2-digit", minute: "2-digit" })));
     box.append(head);
     box.append(el("div", e.body));
     for (const src of e.pics || []) {
@@ -245,7 +275,7 @@ function draw() {
       img.onkeydown = k => { if (k.key === "Enter") img.onclick(); };
       box.append(img);
     }
-    if (e.who === $("who").value) box.prepend(menu(button("edit", () => {
+    if (e.who === $("who").value) head.append(menu(button("edit", () => {
       editing = e.id;
       $("who").value = e.who; $("mood").value = e.mood || ""; $("text").value = e.body || "";
       $("pics").value = "";
@@ -255,6 +285,7 @@ function draw() {
       $("cancel").hidden = false;
       writing = true;
       $("form").hidden = false;
+      grow();
       $("formTitle").scrollIntoView();
     }), button("delete", async () => {
       if (!confirm("delete this entry?")) return;
@@ -311,32 +342,59 @@ function draw() {
       await run(db.from("goals").update({ notes: notes.value }).eq("id", g.id));
       g.notes = notes.value;
     };
-    const total = g.total || 1, done = g.progress || 0;
-    const setProgress = async (n, t = total) => {
+    const items = g.items || [];
+    const total = Math.max(g.total || 1, items.length);
+    const done = items.length ? items.filter(i => i.d).length : g.progress || 0;
+    const save = async (list, n, t) => {
+      if (list.length) n = list.filter(i => i.d).length;
+      t = Math.max(t, list.length, 1);
       const full = n >= t;
-      await run(db.from("goals").update({ progress: n, total: t, done: full, done_on: full ? g.done_on || iso(new Date()) : null }).eq("id", g.id));
+      await run(db.from("goals").update({ items: list, progress: n, total: t, done: full, done_on: full ? g.done_on || iso(new Date()) : null }).eq("id", g.id));
       load();
     };
-    tick.onchange = () => setProgress(tick.checked ? total : 0);
+    tick.onchange = () => save(items.map(i => ({ ...i, d: tick.checked })), tick.checked ? total : 0, total);
     box.append(menu(button("edit name", async () => {
       const title = prompt("new name", g.title)?.trim();
       if (!title) return;
       await run(db.from("goals").update({ title }).eq("id", g.id));
       load();
-    }), button("set steps", () => {
-      const t = parseInt(prompt("how many steps?", total));
-      if (t > 0) setProgress(Math.min(done, t), t);
+    }), button("set how many", () => {
+      const t = parseInt(prompt("how many?", total));
+      if (t > 0) save(items, Math.min(done, t), t);
     }), button("delete", async () => {
       if (!confirm("delete this?")) return;
       await run(db.from("goals").delete().eq("id", g.id));
       load();
     })), tick, " ", el("b", g.title));
-    if (total > 1) {
+    if (total > 1 || items.length) {
+      const bar = el("progress");
+      bar.max = total; bar.value = done;
       const row = el("div", "", "row");
-      row.append(button("-", () => setProgress(Math.max(0, done - 1))), el("b", done + "/" + total),
-        button("+", () => setProgress(Math.min(total, done + 1))));
+      row.append(bar, el("b", done + "/" + total));
+      if (!items.length) row.append(button("-", () => save(items, Math.max(0, done - 1), total)),
+        button("+", () => save(items, Math.min(total, done + 1), total)));
       box.append(row);
     }
+    items.forEach((item, n) => {
+      const row = el("div", "", item.d ? "row item checked" : "row item");
+      const check = el("input");
+      check.type = "checkbox";
+      check.checked = item.d;
+      check.onchange = () => save(items.map((i, k) => k === n ? { ...i, d: check.checked } : i), 0, g.total || 1);
+      const label = el("label");
+      label.append(check, el("span", item.t));
+      row.append(label, button("×", () => {
+        if (confirm("remove " + item.t + "?")) save(items.filter((_, k) => k !== n), 0, g.total || 1);
+      }));
+      box.append(row);
+    });
+    const add = el("input");
+    add.placeholder = "add an item, e.g. a game";
+    const addRow = el("div", "", "row");
+    const addItem = () => { if (add.value.trim()) save([...items, { t: add.value.trim(), d: false }], 0, g.total || 1); add.value = ""; };
+    add.onkeydown = k => { if (k.key === "Enter") addItem(); };
+    addRow.append(add, button("add", addItem));
+    box.append(addRow);
     if (g.done && g.done_on) box.append(el("div", "completed " + g.done_on));
     box.append(notes);
     return box;
@@ -358,6 +416,7 @@ function resetForm() {
   $("form").hidden = true;
   pick("");
   $("mood").value = $("text").value = $("pics").value = "";
+  $("text").style.height = "";
   $("formTitle").textContent = "write about today";
   $("saveBtn").textContent = "save entry";
   $("cancel").hidden = true;
@@ -365,6 +424,7 @@ function resetForm() {
 
 $("who").replaceChildren(...NAMES.map(n => el("option", n)));
 $("cancel").onclick = resetForm;
+$("text").oninput = grow;
 $("write").onclick = () => {
   if (writing && !editing) return resetForm();
   resetForm();

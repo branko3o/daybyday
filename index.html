@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>our days</title>
 <style>
-  * { box-sizing:border-box; text-transform:lowercase; }
+  * { box-sizing:border-box; }
+  #month { text-transform:lowercase; }
   body { margin:0; padding:12px; font:14px Verdana,sans-serif; color:#2b0b10; background:#3a0610 linear-gradient(#5c0a1a,#24030a) fixed; }
   .wrap { max-width:980px; margin:auto; }
   h1 { font:italic 34px Georgia,serif; color:#f6d9a8; text-align:center; margin:8px; text-shadow:2px 2px #000; }
@@ -44,7 +45,7 @@
   #cal { gap:2px; font-size:12px; }
   #cal button { padding:2px 0; min-height:34px; }
   #cal img { width:14px; height:14px; }
-  img.thumb { display:inline-block; width:90px; height:90px; object-fit:cover; margin:4px 4px 0 0; cursor:zoom-in; }
+  img.thumb { display:inline-block; width:auto; height:220px; max-width:100%; object-fit:contain; margin:4px 4px 0 0; cursor:zoom-in; }
   dialog { padding:6px; border:2px solid #c9a46a; border-radius:8px; cursor:zoom-out; }
   dialog::backdrop { background:#000c; }
   dialog img { max-width:88vw; max-height:85vh; margin:0; }
@@ -74,18 +75,23 @@
         <button id="cancel" hidden>cancel editing</button>
       </section>
       <section>
-        <h2>our calendar</h2>
-        <div class="nav"><button id="prev">&lt;&lt;</button><b id="month"></b><button id="next">&gt;&gt;</button></div>
-        <div id="cal"></div>
+        <h2>entries</h2>
         <div id="entries"></div>
       </section>
     </div>
+    <div>
+    <section>
+      <h2>our calendar</h2>
+      <div class="nav"><button id="prev">&lt;&lt;</button><b id="month"></b><button id="next">&gt;&gt;</button></div>
+      <div id="cal"></div>
+    </section>
     <section>
       <h2>goals for 2027</h2>
       <input id="goal" placeholder="new goal">
       <button id="goalBtn">add goal</button>
       <div id="goals"></div>
     </section>
+    </div>
   </div>
 </div>
 
@@ -171,7 +177,8 @@ function draw() {
     const box = el("div", "", "box");
     box.append(el("b", e.who), " ");
     if (MOUTHS[e.face]) box.append(faceImg(e.face), " ");
-    if (e.mood) box.append("(" + e.mood + ")");
+    if (e.mood) box.append(e.mood);
+    if (e.posted_at) box.append(el("small", " · " + new Date(e.posted_at).toLocaleTimeString("sk-SK", { hour: "2-digit", minute: "2-digit" })));
     box.append(el("div", e.body));
     for (const src of e.pics || []) {
       const img = el("img");

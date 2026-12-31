@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>day by day</title>
 <style>
   * { box-sizing:border-box; }
@@ -114,6 +114,30 @@
   .comment b { display:block; font-size:10px; color:#9c1530; }
   #goals small { font-size:11px; color:#96787c; white-space:nowrap; }
   #goals .done small { display:inline-block; }
+  @media (max-width:700px) {
+    body { padding:calc(6px + env(safe-area-inset-top)) 8px calc(76px + env(safe-area-inset-bottom)); font-size:14px; }
+    h1 { font-size:24px; margin:0 0 4px; }
+    #top { display:flex; justify-content:space-between; align-items:center; font-size:12px; }
+    section { padding:10px; }
+    button, summary { min-height:36px; min-width:36px; }
+    summary { display:flex; align-items:center; justify-content:center; padding:0; }
+    nav button { min-height:46px; min-width:0; flex:1; font-size:12px; white-space:nowrap; }
+    #write { min-height:44px; font-weight:bold; }
+    #faces { display:flex; justify-content:space-between; }
+    #faces button { flex:1; min-width:0; }
+    #pics { font-size:13px; }
+    #saveBtn, #cancel, #goalBtn { width:100%; min-height:44px; }
+    #cal { gap:3px; }
+    #cal button { min-height:42px; padding:2px 0; }
+    #entries .box, #goals .box { padding:10px; }
+    .head { gap:5px; font-size:14px; }
+    .head .title { overflow-wrap:anywhere; }
+    img.thumb { display:block; width:100%; height:auto; max-height:70vh; }
+    .row button { flex:none; }
+    .item label { display:flex; align-items:center; min-height:36px; }
+    .comment { max-width:92%; }
+    input[type=checkbox] { width:20px; height:20px; vertical-align:middle; }
+  }
   [hidden] { display:none !important; }
 </style>
 </head>

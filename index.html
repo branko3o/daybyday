@@ -18,7 +18,6 @@
   button { cursor:pointer; color:#fff; border-color:#4d0613; background:linear-gradient(#b51d38,#740b20); }
   button:hover { filter:brightness(1.15); }
   .box { border-top:1px dashed #b98a8f; padding:10px 0; margin-top:8px; white-space:pre-wrap; overflow-wrap:anywhere; }
-  .done b { text-decoration:line-through; }
   img { display:block; max-width:100%; margin:8px 0; border-radius:6px; }
   #cal { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center; }
   #cal button { margin:0; padding:8px 0; color:#2b0b10; background:#fff; border-color:#dcc; }
@@ -30,7 +29,6 @@
   #faces button.on { border-color:#9c1530; background:#f6d9a8; }
   #faces img, .face, #cal img { display:inline-block; width:30px; height:30px; margin:0; }
   #cal img { display:block; margin:auto; width:20px; height:20px; }
-  .comment { margin:6px 0 0 12px; padding-left:8px; border-left:3px solid #c9a46a; }
   body { padding:8px; font-size:13px; }
   h1 { font-size:26px; margin:2px; }
   .wrap p { margin:6px 0; }
@@ -60,6 +58,29 @@
   #entries > p { font:bold 14px Georgia,serif; margin:4px 0; }
   #goals .box b { font-size:14px; }
   #gallery:empty::after { content:"no pictures yet."; }
+  #gallery[data-loading="true"]:empty::after { content:"loading pictures..."; }
+  #gallery[data-loading="error"]:empty::after { content:"could not load pictures. Reopen this tab to retry."; }
+  .entry-photo-list { display:contents; }
+  #goals .item-date { flex:none; margin-left:auto; }
+  .gallery-more { width:100%; margin-top:8px; }
+  .wrap, section, .box, .head, .row { min-width:0; }
+  .head .title, .item label span, .goal-heading b { overflow-wrap:anywhere; }
+  @media (max-width:700px) {
+    .wrap { width:100%; }
+    nav { padding-left:max(6px, env(safe-area-inset-left)); padding-right:max(6px, env(safe-area-inset-right)); }
+    #entries .head { flex-wrap:wrap; }
+    #entries .head .title { flex:1 1 70px; }
+    #entries .head .entry-actions { margin-left:auto; }
+    #gallery { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    #goals .item label { gap:6px; min-width:0; }
+    #goals .item-date { font-size:10px; white-space:nowrap; }
+  }
+  @media (max-width:360px) {
+    nav button { font-size:11px; }
+    #goals .row.item { flex-wrap:wrap; }
+    #goals .row.item label { flex:1 1 100px; }
+  }
+  #stats { font-size:10px; color:#96787c; margin:4px 0; }
   @media (max-width:700px) {
     body { padding:6px; font-size:15px; }
     input, textarea, select { font-size:16px; }
@@ -93,7 +114,6 @@
   .head > details:not(small + details) { margin-left:auto; }
   progress { flex:1; height:12px; accent-color:#9c1530; }
   .item label { flex:1; min-width:0; }
-  .item.checked span { text-decoration:line-through; color:#96787c; }
   .item button { padding:0 8px; }
   #cal, .nav { max-width:264px; }
   #cal button { min-height:30px; min-width:0; }
@@ -109,7 +129,7 @@
   #cal button.anni.has { background:#d9a441; }
   #cal button.sel { outline:3px solid #2b0b10; }
   #entries:has(.entry:not(.closed)) > .box:not(.entry:not(.closed)) { display:none; }
-  .comment { width:fit-content; max-width:85%; margin:6px 0 0; padding:6px 10px; border:0; border-radius:12px 12px 12px 3px; background:#f6ebe6; }
+  .comment { width:fit-content; max-width:85%; margin:6px 0 0 auto; padding:6px 10px; border:0; border-radius:12px 12px 3px 12px; background:#f6ebe6; }
   .comment.mine { margin-left:auto; border-radius:12px 12px 3px 12px; background:#fbe3c4; }
   .comment b { display:block; font-size:10px; color:#9c1530; }
   #goals small { font-size:11px; color:#96787c; white-space:nowrap; }
@@ -148,20 +168,124 @@
   #goals details div { gap:4px; min-width:130px; }
   #goals details div button { width:100%; margin:0; white-space:nowrap; }
   [hidden] { display:none !important; }
+  /* Small, deliberately plain wishlist and mobile-navigation adjustments. */
+  .wishlist-add { align-items:stretch; }
+  .wishlist-add input { flex:1; min-width:0; }
+  .wishlist-add button { flex:none; }
+  .wishlist-item { display:flex; align-items:center; gap:8px; }
+  .wishlist-item span { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .wishlist-item small { color:#96787c; font-size:10px; white-space:nowrap; }
+  .wishlist-item button { flex:none; min-width:34px; }
+  .entry-actions { display:flex; align-items:center; gap:4px; flex:none; margin-left:auto; }
+  .entry-actions small.entry-time { margin-left:0; }
+  #gallery .gallery-photo { display:block; min-width:0; min-height:0; padding:0; margin:0; border:0; background:none; border-radius:6px; cursor:pointer; }
+  #gallery .gallery-photo img { cursor:pointer; }
+  @media (max-width:700px) { #gallery .gallery-photo { width:100%; } }
+  .gallery-tabs { margin:0 0 8px; }
+  .gallery-tabs button { flex:1; }
+  .gallery-tabs button[aria-pressed="true"] { background:#fdf6f0; color:#740b20; font-weight:bold; }
+  #gallery > div { min-width:0; }
+  .memory-date { font-size:11px; color:#96787c; margin:4px 0; }
+  .wishlist-note { display:block; margin-top:10px; color:#96787c; }
+  @media (max-width:700px) {
+    nav { gap:3px; }
+    nav button { flex:1 1 0; min-width:0; padding:4px 1px; font-size:12px; line-height:1.15; white-space:normal; overflow-wrap:anywhere; }
+    .wishlist-add { flex-wrap:wrap; }
+    .wishlist-add input { flex:1 1 65%; }
+    .wishlist-add button { flex:1 1 25%; }
+    .wishlist-item { align-items:center; flex-wrap:wrap; }
+    #gallery > div { max-width:none !important; }
+    #top { flex-wrap:wrap; gap:4px; }
+  }
+  /* Separate old-photo walls in the empty background beside the diary. */
+  .memory-wall { display:none; }
+  @media (min-width:920px) {
+    .memory-wall {
+      display:flex; flex-direction:column; gap:13px;
+      position:fixed; top:12px; bottom:12px;
+      width:min(210px, calc(50vw - 338px));
+      padding:8px;
+      overflow-y:auto; overflow-x:hidden;
+      overscroll-behavior:contain;
+      scrollbar-width:thin;
+      scrollbar-color:#a46b66 transparent;
+    }
+    #memoryLeft { right:calc(50% + 326px); }
+    #memoryRight { left:calc(50% + 326px); }
+    .memory-wall .memory-photo {
+      position:relative; flex:none; width:100%; min-width:0;
+      display:block; padding:3px; margin:0;
+      background:#fdf6f0; border:1px solid #c9a46a;
+      border-radius:3px; box-shadow:1px 3px 7px #0007;
+      cursor:zoom-in;
+    }
+    .memory-wall .memory-photo:nth-child(3n+1) { transform:rotate(-2deg); }
+    .memory-wall .memory-photo:nth-child(3n+2) { transform:rotate(2deg); }
+    .memory-wall .memory-photo:hover, .memory-wall .memory-photo:focus-visible { transform:none; }
+    .memory-wall .memory-photo img {
+      display:block; width:100%; height:auto; max-height:190px;
+      object-fit:contain; margin:0; border-radius:1px;
+    }
+  }
+  /* Completion is available directly; structural editing stays behind the dots. */
+  #goals .box { position:relative; }
+  .goal-heading { display:grid; grid-template-columns:24px minmax(0,1fr) auto; gap:4px 6px; align-items:center; padding-right:38px; min-height:28px; }
+  .goal-heading b { min-width:0; overflow-wrap:anywhere; }
+  #goals .goal-state, #goals .goal-check { width:17px; height:17px; margin:0; flex:none; cursor:pointer; accent-color:#9c1530; }
+  #goals .goal-state:disabled, #goals .goal-check:disabled { cursor:wait; }
+  .goal-preview { margin:5px 0 0; }
+  .goal-preview:empty { display:none; }
+  .goal-preview .item { gap:7px; align-items:center; }
+  .goal-preview .item label { display:flex; align-items:center; gap:7px; cursor:pointer; }
+  .goal-preview .item span { min-width:0; overflow-wrap:anywhere; }
+  .goal-notes { margin-top:6px; color:#6d5458; white-space:pre-wrap; overflow-wrap:anywhere; }
+  #goals details.goal-edit { float:none; position:static; margin:0; }
+  #goals .goal-edit > summary { position:absolute; top:4px; right:6px; min-width:32px; min-height:28px; text-align:center; }
+  #goals .goal-edit[open] > summary { background:#f6ebe6; border-radius:4px; }
+  #goals .goal-edit > .goal-tools {
+    display:block; position:static; min-width:0; margin-top:8px; padding:8px 0 0;
+    background:transparent; border:0; border-top:1px dashed #dcc0c3; border-radius:0;
+  }
+  #goals .goal-edit:not([open]) > .goal-tools { display:none; }
+  #goals .goal-edit .goal-tools div { position:static; display:block; min-width:0; background:transparent; border:0; padding:0; border-radius:0; }
+  #goals .goal-edit .goal-tools .row { display:flex; gap:6px; }
+  #goals .goal-edit .goal-tools button { width:auto; white-space:normal; }
+  #goals .goal-edit .goal-tools .row button { width:auto; min-width:38px; height:auto; padding:4px 8px; }
+  #goals .goal-edit .goal-tools .goal-actions { flex-wrap:wrap; justify-content:flex-end; gap:4px; margin:0 0 6px; }
+  #goals .goal-edit .goal-tools .goal-actions button { flex:0 0 auto; width:auto; min-width:0; min-height:26px; padding:3px 8px; font-size:11px; line-height:1.2; }
+  #goals .goal-edit .goal-tools label { display:flex; align-items:center; gap:6px; }
+  #goals .goal-edit .goal-tools input[type=checkbox] { flex:none; }
+  #goals .goal-edit .goal-tools textarea { margin-top:6px; }
+  #goals .goal-edit .goal-tools .save-notes { width:100%; }
+  #goals .box:has(.goal-edit[open]) .goal-preview { display:none; }
+  @media (max-width:700px) {
+    #goals .goal-edit > summary { min-width:36px; min-height:36px; top:3px; right:4px; }
+    .goal-heading { grid-template-columns:28px minmax(0,1fr); min-height:32px; padding-right:40px; }
+    .goal-heading small { grid-column:2; margin-top:-1px; }
+    #goals .goal-state, #goals .goal-check { width:20px; height:20px; }
+    #goals .goal-edit .goal-tools .goal-actions button { min-height:32px; padding:4px 8px; }
+  }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible {
+    outline:2px solid #d9a441;
+    outline-offset:2px;
+  }
 </style>
 </head>
 <body>
+<aside id="memoryLeft" class="memory-wall" aria-label="Diary photos from recent days" hidden></aside>
+<aside id="memoryRight" class="memory-wall" aria-label="Diary photos from earlier days" hidden></aside>
 <div class="wrap">
   <h1>day by day</h1>
   <div id="top" hidden><label>logged in as <select id="who" disabled></select></label> <button id="logout">log out</button></div>
   <section id="login">
-    <input id="code" type="password" placeholder="your password">
-    <button id="loginBtn">enter</button>
-    <div id="msg" role="status"></div>
+    <input id="code" type="password" placeholder="your password" autocomplete="current-password">
+    <button id="loginBtn" type="button" disabled>enter</button>
+    <div id="msg" role="status" aria-live="polite">loading login...</div>
+    <noscript>JavaScript must be enabled to sign in.</noscript>
   </section>
 
   <div id="app" hidden>
-      <nav><button data-go="today">today</button><button data-go="calendar">calendar</button><button data-go="bucket">bucket list</button><button data-go="gallery">gallery</button></nav>
+      <nav><button data-go="today">today</button><button data-go="calendar">calendar</button><button data-go="bucket">bucket list</button><button data-go="gallery">gallery</button><button data-go="wishlist">wishlist</button></nav>
       <button id="write" data-tab="today">write entry</button>
       <section id="form" hidden>
         <h2 id="formTitle">write about today</h2>
@@ -177,8 +301,9 @@
       <div class="nav"><button id="prev">&lt;&lt;</button><b id="month"></b><button id="next">&gt;&gt;</button></div>
       <div id="cal"></div>
     </section>
-      <section data-tab="today calendar">
+      <section id="diaryPanel" data-tab="today calendar">
         
+        <div id="stats" aria-live="polite"></div>
         <div id="entries"></div>
       </section>
       <section data-tab="bucket">
@@ -188,16 +313,89 @@
       <div id="goals"></div>
     </section>
       <section data-tab="gallery">
-        <h2>photo gallery</h2>
+        <h2>gallery &amp; bookmarks</h2>
+        <div class="row gallery-tabs">
+          <button id="showPhotos" type="button" aria-pressed="true">photos</button>
+          <button id="showBookmarks" type="button" aria-pressed="false">bookmarks</button>
+        </div>
         <div id="gallery"></div>
+        <button id="galleryMore" class="gallery-more" type="button" hidden>more photos</button>
+        <div id="savedEntries" hidden></div>
+      </section>
+      <section data-tab="wishlist">
+        <h2>wishlist</h2>
+        <div class="row wishlist-add">
+          <input id="wishInput" placeholder="something on your wishlist" maxlength="180">
+          <button id="wishAdd" type="button">add</button>
+        </div>
+        <div id="wishlist" aria-live="polite"></div>
+        <small id="wishStatus" class="wishlist-note" role="status"></small>
+        <button id="wishImport" type="button" hidden>share old local wishes</button>
       </section>
   </div>
 </div>
 
 <dialog id="big" onclick="this.close()"><img alt="large diary picture"></dialog>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
+// Load the same pinned Supabase library from a backup CDN if needed.
+(function bootstrapLogin() {
+  const button = document.getElementById("loginBtn");
+  const status = document.getElementById("msg");
+  const sources = [
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
+    "https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"
+  ];
+  let booting = false;
+  function loadSdk(url) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      const timeout = setTimeout(() => {
+        script.remove();
+        reject(new Error("login library timed out"));
+      }, 12000);
+      script.src = url;
+      script.onload = () => {
+        clearTimeout(timeout);
+        if (window.supabase?.createClient) resolve();
+        else reject(new Error("login library did not initialize"));
+      };
+      script.onerror = () => {
+        clearTimeout(timeout);
+        script.remove();
+        reject(new Error("login library could not load"));
+      };
+      document.head.append(script);
+    });
+  }
+  async function boot() {
+    if (booting) return;
+    booting = true;
+    button.disabled = true;
+    status.textContent = "loading login...";
+    try {
+      if (!window.supabase?.createClient) {
+        for (const url of sources) {
+          try { await loadSdk(url); break; }
+          catch {}
+        }
+      }
+      if (!window.supabase?.createClient) throw new Error("login library unavailable");
+      initializeDiary();
+      status.textContent = "";
+    } catch (error) {
+      console.error("day by day startup:", error);
+      status.textContent = "login could not load. Check your internet connection, then click enter to retry.";
+      button.onclick = boot;
+    } finally {
+      button.disabled = false;
+      booting = false;
+    }
+  }
+  button.onclick = boot;
+  boot();
+})();
+function initializeDiary() {
 const NAMES = ["branko", "ipek"];
 const db = supabase.createClient("https://zxgcegovqphysprsgmkt.supabase.co",
   "sb_publishable_yYuw-fBRo86HThqeqQBcqg_d1tFr2wn", { auth: { persistSession: true } });
@@ -205,6 +403,54 @@ const emailFor = name => name + "@ourdays.example";
 const $ = id => document.getElementById(id);
 const iso = d => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 let entries = [], goals = [], editing = null, picked = iso(new Date()), shown = new Date();
+const photoCache = new Map(), pendingPhotos = new Map(), failedPhotos = new Set();
+const wideScreen = window.matchMedia ? window.matchMedia("(min-width:920px)") : {matches:false};
+let photoQueue = [], photoRunning = false, photoRevision = 0, entryRevision = 0, galleryLimit = 60;
+let entriesReady = false, galleryPaintKey = "", activeCards = new Map();
+const emptyPics = [];
+const picsOf = e => photoCache.get(e.id) || emptyPics;
+let bookmarkOnly = false;
+const storageKey = suffix => "day-by-day:" + $("who").value + ":" + suffix;
+const readLocal = key => { try { return JSON.parse(localStorage.getItem(key) || "[]"); } catch { return []; } };
+let bookmarks = [];
+let wishes = [], wishReady = false, wishBusy = false, wishRequest = 0;
+const WISH_TABLE = "day_by_day_wishlist";
+async function loadWishlist() {
+  const request = ++wishRequest;
+  const { data, error } = await db.from(WISH_TABLE).select("id,who,text,created_at").order("created_at").order("id");
+  if (request !== wishRequest) return;
+  wishReady = !error;
+  if (!error) wishes = data || [];
+  $("wishStatus").textContent = error ? "could not load wishlist. check your connection and database setup." : "";
+  drawWishlist();
+}
+function drawWishlist() {
+  const list = $("wishlist");
+  list.replaceChildren();
+  $("wishAdd").disabled = !wishReady || wishBusy;
+  $("wishImport").hidden = !readLocal(storageKey("secret-wishlist")).length;
+  $("wishImport").disabled = !wishReady || wishBusy;
+  if (!wishReady) return;
+  if (!wishes.length) list.append(el("p", "nothing on the wishlist yet."));
+  wishes.forEach(item => {
+    const row = el("div", "", "box wishlist-item");
+    row.append(el("span", item.text), el("small", item.who));
+    if (item.who === $("who").value) {
+      const remove = button("×", async () => {
+        if (wishBusy || !confirm("remove this wishlist item?")) return;
+        wishBusy = true; drawWishlist();
+        try {
+          await run(db.from(WISH_TABLE).delete().eq("id", item.id));
+          await loadWishlist();
+        } catch {} finally { wishBusy = false; drawWishlist(); }
+      });
+      remove.setAttribute("aria-label", "remove " + item.text);
+      remove.disabled = wishBusy;
+      row.append(remove);
+    }
+    list.append(row);
+  });
+}
 
 // little glossy smileys, drawn here
 const MOUTHS = {
@@ -231,6 +477,7 @@ function faceImg(k) {
 function pick(k) {
   face = k;
   [...$("faces").children].forEach(b => b.classList.toggle("on", b.title === k));
+  if (writing && !editing) saveDraft();
 }
 const drafts = {};
 function zoom(src) { $("big").firstElementChild.src = src; $("big").showModal(); }
@@ -242,12 +489,17 @@ function menu(...buttons) {
 }
 let tab = "today", writing = false;
 function show(t) {
+  if (t !== "bucket") openGoals.clear();
+  if (t === "gallery" && tab !== "gallery") galleryLimit = 60;
+  failedPhotos.clear();
   tab = t;
   if (t === "today") { picked = iso(new Date()); shown = new Date(); }
   document.querySelectorAll("[data-tab]").forEach(x => x.hidden = !x.dataset.tab.split(" ").includes(t));
   document.querySelectorAll("[data-go]").forEach(x => x.classList.toggle("on", x.dataset.go === t));
-  $("form").hidden = !writing;
+  $("form").hidden = !writing || (!editing && t !== "today");
+  bookmarks = readLocal(storageKey("bookmarks"));
   draw();
+  if (t === "wishlist") loadWishlist();
 }
 function grow() {
   const t = $("text");
@@ -256,6 +508,23 @@ function grow() {
 }
 const nice = d => d.split("-").reverse().join("/");
 const opened = new Set();
+// Newest diary date first; within a day, newest actual posting time first.
+const recentFirst = (a,b) => b.day.localeCompare(a.day) ||
+  ((Date.parse(b.posted_at) || 0) - (Date.parse(a.posted_at) || 0)) ||
+  String(b.id).localeCompare(String(a.id), undefined, { numeric:true });
+function openGalleryEntry(entry) {
+  picked = entry.day;
+  shown = new Date(entry.day + "T12:00:00");
+  opened.clear();
+  opened.add(entry.id);
+  show("calendar");
+  const card = [...$("entries").children].find(x => x.dataset.entryId === String(entry.id));
+  if (card) {
+    card.focus({preventScroll:true});
+    card.scrollIntoView({block:"start"});
+  }
+}
+const openGoals = new Set();
 const target = title => Number(title.match(/\b[1-9]\d{0,2}\b/)?.[0]) || 0;
 function el(tag, text, cls) {
   const e = document.createElement(tag);
@@ -273,15 +542,200 @@ async function run(query) {
   if (error) { alert("did not work: " + error.message); throw error; }
   return data;
 }
-async function load() {
-  entries = await run(db.from("entries").select().order("id"));
-  goals = await run(db.from("goals").select().order("id"));
-  comments = await run(db.from("comments").select().order("id"));
+const tableVersions = {entries:0, goals:0, comments:0};
+async function load(...tables) {
+  bookmarks = readLocal(storageKey("bookmarks"));
+  if (!tables.length) tables = ["entries", "goals", "comments"];
+  const results = await Promise.allSettled([...new Set(tables)].map(async table => {
+    const version = ++tableVersions[table];
+    const fields = table === "entries" ? "id,who,day,face,mood,body,posted_at,hearts" : "*";
+    const rows = await run(db.from(table).select(fields).order("id"));
+    if (version !== tableVersions[table]) return;
+    if (table === "entries") {
+      entries = rows || [];
+      entriesReady = true; entryRevision++;
+      const ids = new Set(entries.map(e => e.id));
+      for (const id of photoCache.keys()) if (!ids.has(id)) photoCache.delete(id);
+      // Older/mocked clients may return the photos even for an explicit column list.
+      for (const e of entries) if (Array.isArray(e.pics)) { photoCache.set(e.id,e.pics); delete e.pics; }
+    } else if (table === "goals") goals = rows || [];
+    else if (table === "comments") comments = rows || [];
+  }));
   draw();
+  const failure = results.find(r => r.status === "rejected");
+  if (failure) throw failure.reason;
+}
+function invalidatePhoto(id) {
+  photoCache.delete(id);
+  pendingPhotos.delete(id);
+  failedPhotos.delete(id);
+  photoRevision++;
+}
+function savedEntriesNow() {
+  const ids = new Set(bookmarks);
+  return entries.filter(e => e.who !== $("who").value && ids.has(e.id));
+}
+function diaryRows() {
+  return tab === "gallery" && bookmarkOnly ? savedEntriesNow() :
+    (tab === "today" || tab === "calendar" ? entries.filter(e => e.day === picked) : []);
+}
+function schedulePhotos() {
+  if (!entriesReady || $("app").hidden) return;
+  const visible = diaryRows().sort(recentFirst);
+  let history = [];
+  if (wideScreen.matches || (tab === "gallery" && !bookmarkOnly)) {
+    history = [...entries].sort(recentFirst);
+    // On phones, only fetch enough history to fill the currently requested page.
+    if (!wideScreen.matches) {
+      let count = 0;
+      const page = [];
+      for (const entry of history) {
+        if (count >= galleryLimit) break;
+        page.push(entry);
+        count += picsOf(entry).length;
+      }
+      history = page;
+    }
+  }
+  photoQueue = [...new Set([...visible,...history].map(e => e.id))].filter(id =>
+    !photoCache.has(id) && !pendingPhotos.has(id) && !failedPhotos.has(id));
+  if (photoQueue.length && !photoRunning) {
+    photoRunning = true;
+    setTimeout(pumpPhotos, 0);
+  }
+}
+async function pumpPhotos() {
+  try {
+    while (photoQueue.length && !$("app").hidden) {
+      const ids = photoQueue.splice(0, 8).filter(id => !photoCache.has(id) && !pendingPhotos.has(id));
+      if (!ids.length) continue;
+      const token = {};
+      ids.forEach(id => pendingPhotos.set(id, token));
+      try {
+        const {data,error} = await db.from("entries").select("id,pics").in("id", ids);
+        if (error) throw error;
+        const byId = new Map((data || []).map(e => [e.id, e.pics || []]));
+        ids.forEach(id => {
+          if (pendingPhotos.get(id) !== token) return;
+          photoCache.set(id, byId.get(id) || []);
+          pendingPhotos.delete(id);
+        });
+      } catch (error) {
+        console.warn("could not load diary photos:", error);
+        ids.forEach(id => {
+          if (pendingPhotos.get(id) === token) {
+            pendingPhotos.delete(id);
+            failedPhotos.add(id);
+          }
+        });
+      }
+      photoRevision++;
+      paintPhotoUpdates();
+      schedulePhotos();
+      // Give the browser time to paint and respond before the next batch.
+      await new Promise(resolve => setTimeout(resolve, 16));
+    }
+  } finally { photoRunning = false; if(photoQueue.length) schedulePhotos(); }
+}
+function paintPhotoUpdates() {
+  paintStats();
+  for (const card of activeCards.values()) paintEntryPhotos(card);
+  if (tab === "gallery" && !bookmarkOnly) drawGallery();
+  if (wideScreen.matches) scheduleWallPaint();
+}
+let wallTimer = null;
+function scheduleWallPaint() {
+  if (wallTimer !== null) return;
+  wallTimer = setTimeout(() => {
+    wallTimer = null;
+    if (wideScreen.matches && !$("app").hidden) drawMemoryWalls();
+  }, 250);
+}
+function paintStats() {
+  const availableCount = entries.reduce((n,e) => n + picsOf(e).length,0);
+  const complete = entriesReady && entries.every(e => photoCache.has(e.id));
+  const photoText = complete ? availableCount + " photos" : (availableCount ? availableCount + "+ photos" : "photos: —");
+  const completed = goals.filter(g=>g.done).length;
+  const count = savedEntriesNow().length;
+  $("stats").textContent = entries.length+" entries · "+photoText+" · "+completed+"/"+goals.length+" goals completed · "+count+" bookmarks";
+  $("showBookmarks").textContent = "bookmarks ("+count+")";
+}
+function paintEntryPhotos(card) {
+  const { entry, box, photos, info, commentCount } = card;
+  const list = picsOf(entry);
+  const hearts = entry.hearts || [];
+  const text = [hearts.length && "♥ "+hearts.length,
+    commentCount && commentCount+(commentCount>1?" comments":" comment"),
+    list.length && list.length+(list.length>1?" photos":" photo")].filter(Boolean).join("   ");
+  info.textContent = text; info.hidden = !text;
+  if (box.classList.contains("closed")) return;
+  if (card.renderedPics === list) return;
+  card.renderedPics = list;
+  photos.replaceChildren(...list.map(src => {
+    const img = el("img", "", "thumb");
+    img.loading = "lazy"; img.decoding = "async";
+    img.src = src; img.alt = "diary picture"; img.tabIndex = 0;
+    img.onclick = () => zoom(src);
+    img.onkeydown = k => { if (k.key === "Enter") img.onclick(); };
+    return img;
+  }));
 }
 
+let wallPhotos = [];
+function drawMemoryWalls() {
+  const left = $("memoryLeft"), right = $("memoryRight");
+  // Use the entire loaded diary history, not just the selected calendar day.
+  if (!wideScreen.matches) { left.hidden = right.hidden = true; return; }
+  const all = [...entries].sort(recentFirst).flatMap(e =>
+    picsOf(e).map((src,index) => ({src, day:e.day, who:e.who, index, id:e.id})));
+  left.hidden = $("app").hidden || !all.length;
+  right.hidden = $("app").hidden || all.length < 2;
+  // Avoid rebuilding these on every calendar click or comment refresh.
+  if (all.length === wallPhotos.length && all.every((p,i) => {
+    const old = wallPhotos[i];
+    return p.src === old.src && p.day === old.day && p.who === old.who &&
+      p.id === old.id && p.index === old.index;
+  })) return;
+  wallPhotos = all;
+  const leftItems = [], rightItems = [];
+  function makePhoto(p) {
+    const b = button("", () => zoom(p.src));
+    b.className = "memory-photo";
+    b.type = "button";
+    b.title = p.who + " · " + nice(p.day);
+    b.setAttribute("aria-label", "View photo by " + p.who + " from " + nice(p.day));
+    const img = el("img");
+    img.loading = "lazy"; img.decoding = "async";
+    img.src = p.src; img.alt = "Diary photo from " + nice(p.day);
+    b.append(img);
+    return b;
+  }
+  // Start with recent memories on one side and older memories on the other.
+  // Every photo is included exactly once; each wall can scroll independently.
+  const halfway = Math.ceil(all.length / 2);
+  all.slice(0, halfway).forEach(p => leftItems.push(makePhoto(p)));
+  all.slice(halfway).reverse().forEach(p => rightItems.push(makePhoto(p)));
+  left.replaceChildren(...leftItems);
+  right.replaceChildren(...rightItems);
+  right.hidden = $("app").hidden || !rightItems.length;
+}
 function draw() {
+  if (wideScreen.matches) drawMemoryWalls();
+  else { $("memoryLeft").hidden = $("memoryRight").hidden = true; }
+  if (tab === "wishlist") drawWishlist();
+  paintStats();
   const y = shown.getFullYear(), m = shown.getMonth();
+  const myBookmarks = savedEntriesNow();
+  const savedView = tab === "gallery" && bookmarkOnly;
+  const diaryView = tab === "today" || tab === "calendar" || savedView;
+  $("showPhotos").setAttribute("aria-pressed", String(!bookmarkOnly));
+  $("showBookmarks").setAttribute("aria-pressed", String(bookmarkOnly));
+  $("gallery").hidden = bookmarkOnly;
+  $("galleryMore").hidden = true;
+  $("savedEntries").hidden = !savedView;
+  const entryHost = savedView ? $("savedEntries") : $("diaryPanel");
+  if ($("entries").parentElement !== entryHost) entryHost.append($("entries"));
+  if (tab === "calendar") {
   $("month").textContent = shown.toLocaleString("en", { month: "long", year: "numeric" });
   const cells = ["mo", "tu", "we", "th", "fr", "sa", "su"].map(d => el("b", d));
   for (let i = (new Date(y, m, 1).getDay() + 6) % 7; i > 0; i--) cells.push(el("span"));
@@ -297,26 +751,35 @@ function draw() {
     cells.push(b);
   }
   $("cal").replaceChildren(...cells);
-
-  const list = entries.filter(e => e.day === picked);
-  $("entries").replaceChildren(el("p", nice(picked)), ...list.map(e => {
+  }
+  activeCards = new Map();
+  if (diaryView) {
+  const list = (savedView ? myBookmarks : entries.filter(e => e.day === picked)).sort(recentFirst);
+  $("entries").replaceChildren(el("p", savedView ? "bookmarked memories" : nice(picked)), ...list.map(e => {
     const box = el("div", "", "box");
+    box.dataset.entryId = String(e.id);
     const head = el("div", "", "head");
     head.append(el("span", e.who));
     if (MOUTHS[e.face]) head.append(faceImg(e.face));
     if (e.mood) head.append(el("span", e.mood, "title"));
-    if (e.posted_at) head.append(el("small", new Date(e.posted_at).toLocaleTimeString("sk-SK", { hour: "2-digit", minute: "2-digit" })));
-    box.append(head);
-    box.append(el("div", e.body, "body"));
-    for (const src of e.pics || []) {
-      const img = el("img");
-      img.src = src; img.alt = "diary picture"; img.className = "thumb";
-      img.tabIndex = 0;
-      img.onclick = () => zoom(src);
-      img.onkeydown = k => { if (k.key === "Enter") img.onclick(); };
-      box.append(img);
+    const actions = el("div", "", "entry-actions");
+    if (e.who !== $("who").value) {
+      const mark = button(bookmarks.includes(e.id) ? "★" : "☆", () => {
+        bookmarks = bookmarks.includes(e.id) ? bookmarks.filter(id => id !== e.id) : [...bookmarks, e.id];
+        localStorage.setItem(storageKey("bookmarks"), JSON.stringify(bookmarks));
+        draw();
+      });
+      mark.title = bookmarks.includes(e.id) ? "remove bookmark" : "bookmark this memory";
+      mark.setAttribute("aria-label", mark.title);
+      actions.append(mark);
     }
-    if (e.who === $("who").value) head.append(menu(button("edit", () => {
+    head.append(actions);
+    box.append(head);
+    if (savedView) box.append(el("div", nice(e.day), "memory-date"));
+    box.append(el("div", e.body, "body"));
+    const photoHolder = el("div", "", "entry-photo-list");
+    box.append(photoHolder);
+    if (e.who === $("who").value) actions.append(menu(button("edit", () => {
       editing = e.id;
       $("who").value = e.who; $("mood").value = e.mood || ""; $("text").value = e.body || "";
       $("pics").value = "";
@@ -332,13 +795,15 @@ function draw() {
       if (!confirm("delete this entry?")) return;
       await run(db.from("entries").delete().eq("id", e.id));
       if (editing === e.id) resetForm();
-      load();
+      invalidatePhoto(e.id);
+      load("entries");
     })));
+    if (e.posted_at) actions.append(el("small", new Date(e.posted_at).toLocaleTimeString("sk-SK", { hour: "2-digit", minute: "2-digit" }), "entry-time"));
     const hearts = e.hearts || [], me = $("who").value;
     const row = el("div", "", "row");
     row.append(button((hearts.includes(me) ? "♥ " : "♡ ") + hearts.length, async () => {
       await run(db.rpc("toggle_heart", { entry: e.id }));
-      load();
+      load("entries");
     }));
     for (const c of comments.filter(c => c.entry_id === e.id))
       {
@@ -355,114 +820,241 @@ function draw() {
       await run(db.from("comments").insert({ entry_id: e.id, who: $("who").value, body: input.value }));
       delete drafts[e.id];
       input.value = "";
-      load();
+      load("comments");
     }));
     box.append(row);
     const n = comments.filter(c => c.entry_id === e.id).length;
-    const info = [hearts.length && "♥ " + hearts.length, n && n + (n > 1 ? " comments" : " comment"),
-      e.pics?.length && e.pics.length + (e.pics.length > 1 ? " photos" : " photo")].filter(Boolean).join("   ");
-    if (info) box.append(el("div", info, "info"));
+    const info = el("div", "", "info");
+    box.append(info);
     box.classList.add("entry");
     if (!opened.has(e.id)) box.classList.add("closed");
     box.tabIndex = 0;
-    const flip = () => box.classList.toggle("closed") ? opened.delete(e.id) : opened.add(e.id);
+    const card = {entry:e,box,photos:photoHolder,info,commentCount:n,renderedPics:null};
+    activeCards.set(e.id,card);
+    paintEntryPhotos(card);
+    const flip = () => {
+      if (box.classList.toggle("closed")) opened.delete(e.id);
+      else { opened.add(e.id); paintEntryPhotos(card); schedulePhotos(); }
+    };
     box.onclick = ev => { if (!ev.target.closest("button, input, details, label, img.thumb") && !String(getSelection())) flip(); };
     box.onkeydown = ev => { if (ev.key === "Enter" && ev.target === box) flip(); };
     return box;
   }));
-  if (!list.length) $("entries").append(el("p", "no entries on this day."));
-  for (const g of goals.filter(g => g.done && g.done_on === picked))
+  if (!list.length) $("entries").append(el("p", savedView ? "no bookmarks yet." : "no entries on this day."));
+  for (const g of goals.filter(g => !savedView && g.done && g.done_on === picked))
     $("entries").append(el("div", "★ completed: " + g.title, "box"));
 
-  $("gallery").replaceChildren(...[...entries].reverse().flatMap(e => (e.pics || []).map(src => {
-    const img = el("img");
-    img.src = src; img.alt = "picture from " + nice(e.day); img.title = nice(e.day);
-    img.onclick = () => zoom(src);
-    return img;
-  })));
-
+  }
+  if (tab === "gallery" && !bookmarkOnly) drawGallery();
+  if (tab === "bucket") {
   $("goals").replaceChildren(...goals.map(g => {
     const box = el("div", "", g.done ? "box done" : "box");
-    const tick = el("input");
-    tick.type = "checkbox";
-    tick.checked = g.done;
-    tick.onchange = async () => {
-      await run(db.from("goals").update({ done: tick.checked, done_on: tick.checked ? iso(new Date()) : null }).eq("id", g.id));
-      load();
-    };
-    const notes = el("textarea");
-    notes.value = g.notes;
-    notes.placeholder = "notes";
-    notes.onchange = async () => {
-      await run(db.from("goals").update({ notes: notes.value }).eq("id", g.id));
-      g.notes = notes.value;
-    };
     const items = g.items || [];
     const total = target(g.title) || items.length || 1;
-    const done = Math.min(total, items.length ? items.filter(i => i.d).length : g.progress || 0);
-    const save = async (list, n, t) => {
-      if (list.length) n = list.filter(i => i.d).length;
-      t = target(g.title) || list.length || 1;
-      n = Math.min(n, t);
-      const full = n >= t;
-      await run(db.from("goals").update({ items: list, progress: n, total: t, done: full, done_on: full ? g.done_on || iso(new Date()) : null }).eq("id", g.id));
-      load();
+    const done = g.done ? total : Math.min(total, items.length ? items.filter(i => i.d).length : g.progress || 0);
+    let saving = false;
+    const save = async (list, n, forceComplete = null) => {
+      if (saving) return false;
+      saving = true;
+      try {
+        const t = target(g.title) || list.length || 1;
+        if (forceComplete !== null) n = forceComplete ? t : 0;
+        else if (list.length) n = list.filter(i => i.d).length;
+        n = Math.min(n, t);
+        const full = n >= t;
+        await run(db.from("goals").update({ items: list, progress: n, total: t, done: full, done_on: full ? g.done_on || iso(new Date()) : null }).eq("id", g.id));
+        await load("goals");
+        return true;
+      } finally { saving = false; }
     };
-    tick.onchange = () => save(items.map(i => ({ ...i, d: tick.checked })), tick.checked ? total : 0, total);
-    box.append(menu(button("edit name", async () => {
+    function goalCheck(checked, label, cls, update) {
+      const check = el("input", "", cls);
+      check.type = "checkbox"; check.checked = !!checked;
+      check.setAttribute("aria-label", label);
+      check.onchange = async () => {
+        check.disabled = true;
+        try {
+          if (!await update(check.checked)) check.checked = !!checked;
+        } catch { check.checked = !!checked; }
+        finally { check.disabled = false; }
+      };
+      return check;
+    }
+
+    // The main completion checkbox works without opening the editing menu.
+    const heading = el("div", "", "goal-heading");
+    const markItem = (item, checked) => ({
+      ...item, d:checked,
+      done_on:checked ? (item.d ? item.done_on || null : iso(new Date())) : null
+    });
+    const dateFor = item => item.d && item.done_on ? el("small", nice(item.done_on), "item-date") : null;
+    const state = goalCheck(g.done, "mark goal " + g.title + " completed", "goal-state",
+      checked => save(items.map(i => markItem(i,checked)), checked ? total : 0, checked));
+    heading.append(state, el("b", g.title));
+    if (g.done && g.done_on) heading.append(el("small", "completed " + nice(g.done_on)));
+    box.append(heading);
+
+    const preview = el("div", "", "goal-preview");
+    const progressRow = () => {
+      const row = el("div", "", "row");
+      const bar = el("progress");
+      bar.max = total; bar.value = done;
+      bar.setAttribute("aria-label", "goal progress");
+      row.append(bar, el("span", done + "/" + total));
+      return row;
+    };
+    if (total > 1 || items.length) preview.append(progressRow());
+    const itemCheck = (item, n) => goalCheck(item.d, "complete " + item.t, "goal-check",
+      checked => save(items.map((i, k) => k === n ? markItem(i,checked) : i), 0));
+    items.forEach((item, n) => {
+      const row = el("div", "", item.d ? "row item checked" : "row item");
+      const label = el("label");
+      label.append(itemCheck(item, n), el("span", item.t));
+      row.append(label);
+      const date = dateFor(item); if (date) row.append(date);
+      preview.append(row);
+    });
+    if (g.notes) preview.append(el("div", g.notes, "goal-notes"));
+    box.append(preview);
+
+    // Structural editing, notes, and manual progress controls remain inside this disclosure.
+    const edit = el("details", "", "goal-edit");
+    const summary = el("summary", "⋯");
+    summary.setAttribute("aria-label", "edit goal: " + g.title);
+    summary.title = "goal options";
+    const tools = el("div", "", "goal-tools");
+    edit.open = openGoals.has(g.id);
+    edit.ontoggle = () => {
+      if (!edit.isConnected) return;
+      if (edit.open) openGoals.add(g.id); else openGoals.delete(g.id);
+    };
+
+    const actions = el("div", "", "row goal-actions");
+    actions.append(button("edit name", async () => {
       const title = prompt("new name", g.title)?.trim();
       if (!title) return;
       const t = target(title) || items.length || 1, n = Math.min(done, t), full = n >= t;
       await run(db.from("goals").update({ title, total: t, progress: n, done: full, done_on: full ? g.done_on || iso(new Date()) : null }).eq("id", g.id));
-      load();
-    }), button("delete", async () => {
+      load("goals");
+    }), button("delete goal", async () => {
       if (!confirm("delete this?")) return;
       await run(db.from("goals").delete().eq("id", g.id));
-      load();
-    })), tick, " ", el("b", g.title));
-    if (g.done && g.done_on) box.append(" ", el("small", "completed " + nice(g.done_on)));
+      openGoals.delete(g.id);
+      load("goals");
+    }));
+    tools.append(actions);
     if (total > 1 || items.length) {
-      const bar = el("progress");
-      bar.max = total; bar.value = done;
-      const row = el("div", "", "row");
-      row.append(bar, el("b", done + "/" + total));
-      if (!items.length) row.append(button("-", () => save(items, Math.max(0, done - 1), total)),
-        button("+", () => save(items, Math.min(total, done + 1), total)));
-      box.append(row);
+      const row = progressRow();
+      if (!items.length) row.append(button("-", () => save(items, Math.max(0, done - 1))),
+        button("+", () => save(items, Math.min(total, done + 1))));
+      tools.append(row);
     }
     items.forEach((item, n) => {
       const row = el("div", "", item.d ? "row item checked" : "row item");
-      const check = el("input");
-      check.type = "checkbox";
-      check.checked = item.d;
-      check.onchange = () => save(items.map((i, k) => k === n ? { ...i, d: check.checked } : i), 0, g.total || 1);
+      const check = itemCheck(item, n);
       const label = el("label");
       label.append(check, el("span", item.t));
-      row.append(label, button("×", () => {
-        if (confirm("remove " + item.t + "?")) save(items.filter((_, k) => k !== n), 0, g.total || 1);
-      }));
-      box.append(row);
+      const remove = button("×", () => {
+        if (confirm("remove " + item.t + "?")) save(items.filter((_, k) => k !== n), 0);
+      });
+      remove.setAttribute("aria-label", "remove " + item.t);
+      row.append(label);
+      const date = dateFor(item); if (date) row.append(date);
+      row.append(remove);
+      tools.append(row);
     });
     const add = el("input");
     add.placeholder = "add an item, e.g. a game";
     const addRow = el("div", "", "row");
-    const addItem = () => { if (add.value.trim()) save([...items, { t: add.value.trim(), d: false }], 0, g.total || 1); add.value = ""; };
+    const addItem = async () => {
+      if (!add.value.trim()) return;
+      await save([...items, { t: add.value.trim(), d: false }], 0);
+      add.value = "";
+    };
     add.onkeydown = k => { if (k.key === "Enter") addItem(); };
     addRow.append(add, button("add", addItem));
-    box.append(addRow);
-    box.append(notes);
+    tools.append(addRow);
+
+    const notes = el("textarea");
+    notes.value = g.notes || "";
+    notes.placeholder = "notes";
+    notes.setAttribute("aria-label", "goal notes");
+    notes.onchange = async () => {
+      await run(db.from("goals").update({ notes: notes.value }).eq("id", g.id));
+      g.notes = notes.value;
+      const old = preview.querySelector(".goal-notes");
+      if (old) old.remove();
+      if (g.notes) preview.append(el("div", g.notes, "goal-notes"));
+    };
+    tools.append(notes);
+    edit.append(summary, tools);
+    box.append(edit);
     return box;
   }));
+  }
+  schedulePhotos();
 }
+function drawGallery() {
+  const tiles = [...entries].sort(recentFirst).flatMap(e => picsOf(e).map((src,index) => ({e,src,index})));
+  const moreUnknown = entries.some(e => !photoCache.has(e.id) && !failedPhotos.has(e.id));
+  $("galleryMore").hidden = !(tiles.length > galleryLimit || (tiles.length >= galleryLimit && moreUnknown));
+  const key = entryRevision + ":" + photoRevision + ":" + galleryLimit;
+  $("gallery").setAttribute("data-loading", entriesReady && entries.every(e=>photoCache.has(e.id)) ? "false" : failedPhotos.size ? "error" : "true");
+  if (key === galleryPaintKey) return;
+  galleryPaintKey = key;
+  $("gallery").replaceChildren(...tiles.slice(0,galleryLimit).map(({e,src,index}) => {
+    const wrap = el("div");
+    wrap.style.display = "inline-flex";
+    wrap.style.flexDirection = "column";
+    wrap.style.maxWidth = "100px";
+    const photo = button("", () => openGalleryEntry(e));
+    photo.className = "gallery-photo";
+    photo.type = "button";
+    photo.title = "open diary entry from " + nice(e.day);
+    photo.setAttribute("aria-label", "open diary entry from " + nice(e.day) + ", photo " + (index + 1));
+    const img = el("img");
+    img.loading = "lazy"; img.decoding = "async"; img.src = src;
+    img.alt = "picture from " + nice(e.day);
+    photo.append(img);
+    const caption = el("small", nice(e.day));
+    caption.style.fontSize = "10px";
+    caption.style.overflowWrap = "anywhere";
+    wrap.append(photo, caption);
+    return wrap;
+  }));
+
+}
+$("galleryMore").onclick = () => { galleryLimit += 60; failedPhotos.clear(); drawGallery(); schedulePhotos(); };
+if (wideScreen.addEventListener) wideScreen.addEventListener("change", () => {
+  drawMemoryWalls(); schedulePhotos();
+});
 
 // shrink pictures before saving
 async function shrink(file) {
   const img = await createImageBitmap(file);
-  const k = Math.min(1, 900 / Math.max(img.width, img.height));
+  const k = Math.min(1, 800 / Math.max(img.width, img.height));
   const c = document.createElement("canvas");
   c.width = img.width * k; c.height = img.height * k;
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", 0.75);
+  const result = c.toDataURL("image/jpeg", 0.72);
+  if (img.close) img.close();
+  return result;
+}
+function saveDraft() {
+  if (!writing || editing || $("app").hidden) return;
+  const draft = { mood: $("mood").value, body: $("text").value, face };
+  try { localStorage.setItem(storageKey("draft"), JSON.stringify(draft)); } catch {}
+}
+function restoreDraft() {
+  const draft = readDraft();
+  if (!draft) return;
+  $("mood").value = draft.mood || "";
+  $("text").value = draft.body || "";
+  pick(draft.face || "");
+  grow();
+}
+function readDraft() {
+  try { return JSON.parse(localStorage.getItem(storageKey("draft")) || "null"); } catch { return null; }
 }
 function resetForm() {
   editing = null;
@@ -478,12 +1070,14 @@ function resetForm() {
 
 $("who").replaceChildren(...NAMES.map(n => el("option", n)));
 $("cancel").onclick = resetForm;
-$("text").oninput = grow;
+$("text").oninput = () => { grow(); saveDraft(); };
+$("mood").oninput = saveDraft;
 $("write").onclick = () => {
-  if (writing && !editing) return resetForm();
+  if (writing && !editing) { saveDraft(); return resetForm(); }
   resetForm();
-  writing = true;
   $("form").hidden = false;
+  restoreDraft();
+  writing = true;
 };
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => show(b.dataset.go));
 $("prev").onclick = () => { shown = new Date(shown.getFullYear(), shown.getMonth() - 1, 1); draw(); };
@@ -496,58 +1090,163 @@ $("faces").append(...Object.keys(MOUTHS).map(k => {
 }));
 function open_(user) {
   $("who").value = user.email.split("@")[0];
+  bookmarks = readLocal(storageKey("bookmarks"));
   $("login").hidden = true;
   $("app").hidden = $("top").hidden = false;
   show("today");
-  load();
+  load().catch(error => console.error("day by day data load:", error));
 }
+let signingIn = false;
 $("loginBtn").onclick = async () => {
-  // the password decides who you are
-  for (const name of NAMES) {
-    const { data, error } = await db.auth.signInWithPassword({ email: emailFor(name), password: $("code").value });
-    if (!error) { $("code").value = ""; open_(data.user); return; }
+  if (signingIn) return;
+  const password = $("code").value;
+  if (!password) { $("msg").textContent = "enter your password first."; return; }
+  signingIn = true;
+  $("loginBtn").disabled = true;
+  $("msg").textContent = "signing in...";
+  const slow = setTimeout(() => {
+    $("msg").textContent = "still connecting to the diary...";
+  }, 10000);
+  let otherError = null;
+  try {
+    // The password still determines which of the existing two accounts logs in.
+    for (const name of NAMES) {
+      const { data, error } = await db.auth.signInWithPassword({ email: emailFor(name), password });
+      if (!error && data?.user) {
+        $("msg").textContent = "";
+        try {
+          open_(data.user);
+          $("code").value = "";
+        } catch (err) {
+          console.error("day by day after sign-in:", err);
+          $("app").hidden = $("top").hidden = true;
+          $("memoryLeft").hidden = $("memoryRight").hidden = true;
+          $("login").hidden = false;
+          $("msg").textContent = "signed in, but the diary could not open. Try reloading this page.";
+        }
+        return;
+      }
+      if (error && !/invalid login credentials|invalid credentials|wrong password/i.test(error.message || "")) {
+        otherError = error;
+      }
+    }
+    $("msg").textContent = otherError
+      ? "could not sign in: " + (otherError.message || "check the connection and try again.")
+      : "wrong password. Please try again.";
+  } catch (error) {
+    console.error("day by day sign-in:", error);
+    $("msg").textContent = "could not connect to the diary. Check your connection and try again.";
+  } finally {
+    clearTimeout(slow);
+    signingIn = false;
+    $("loginBtn").disabled = false;
   }
-  $("msg").textContent = "wrong password, or no connection.";
+};
+$("code").onkeydown = event => {
+  if (event.key === "Enter") { event.preventDefault(); $("loginBtn").click(); }
 };
 $("logout").onclick = async () => { await db.auth.signOut(); location.reload(); };
 let timer;
-function refresh() {
+const pendingTables = new Set();
+function refresh(table) {
+  if (table && table in tableVersions) pendingTables.add(table);
   clearTimeout(timer);
   timer = setTimeout(() => {
-    const busy = document.activeElement.closest("#entries, #goals") && document.activeElement.matches("input:not([type=checkbox]), textarea");
-    if (busy || document.querySelector("details[open]")) refresh(); else load();
+    const busy = document.activeElement?.closest("#entries, #goals") && document.activeElement.matches("input:not([type=checkbox]), textarea");
+    const menuOpen = [...document.querySelectorAll("details[open]")].some(d => d.getClientRects().length);
+    if (busy || menuOpen) { refresh(); return; }
+    const names = [...pendingTables]; pendingTables.clear();
+    if (names.length) load(...names).catch(err => console.warn("refresh failed:",err));
   }, 1000);
 }
-db.channel("live").on("postgres_changes", { event: "*", schema: "public" }, refresh).subscribe();
-db.auth.getSession().then(({ data }) => {
-  const user = data.session?.user;
+try {
+  db.channel("live")
+    .on("postgres_changes", { event: "*", schema: "public" }, payload => {
+      if ($("app").hidden) return;
+      if (payload.table === WISH_TABLE) { if (tab === "wishlist") loadWishlist(); return; }
+      if (payload.table === "entries") {
+        const row = payload.new || {};
+        const id = row.id ?? payload.old?.id;
+        if (id != null) {
+          if (Array.isArray(row.pics)) {
+            const cached = photoCache.get(id);
+            if (!cached || cached.length !== row.pics.length || cached.some((v,i)=>v!==row.pics[i])) {
+              invalidatePhoto(id); photoCache.set(id,row.pics);
+            }
+          } else if (payload.eventType === "DELETE" || payload.eventType === "UPDATE") invalidatePhoto(id);
+        }
+      }
+      refresh(payload.table);
+    }).subscribe();
+} catch (error) { console.warn("live updates unavailable:", error); }
+db.auth.getSession().then(({ data, error }) => {
+  if (error || signingIn || !$("app").hidden) return;
+  const user = data?.session?.user;
   if (user && NAMES.map(emailFor).includes(user.email)) open_(user);
-});
+}).catch(error => console.warn("could not restore session:", error));
 $("saveBtn").onclick = async () => {
   const files = [...$("pics").files];
   if (!editing && !$("text").value.trim() && !files.length && !face) return;
   $("saveBtn").disabled = true;
   try {
     const row = { who: $("who").value, mood: $("mood").value, body: $("text").value, face };
-    if (files.length) row.pics = await Promise.all(files.map(shrink));
+    if (files.length) {
+      row.pics = [];
+      for (const file of files) row.pics.push(await shrink(file));
+    }
     if (editing) {
       await run(db.from("entries").update(row).eq("id", editing));
+      if (files.length) { invalidatePhoto(editing); photoCache.set(editing,row.pics); }
     } else {
       row.day = picked = iso(new Date());
       shown = new Date();
       await run(db.from("entries").insert(row));
     }
+    if (!editing) {
+      try { localStorage.removeItem(storageKey("draft")); } catch {}
+    }
     resetForm();
-    load();
+    load("entries");
   } catch { alert("could not save. check your connection and use jpg or png pictures."); }
   $("saveBtn").disabled = false;
 };
+$("showPhotos").onclick = () => { bookmarkOnly = false; opened.clear(); draw(); };
+$("showBookmarks").onclick = () => { bookmarkOnly = true; opened.clear(); draw(); };
+async function addWishlistItem() {
+  const input = $("wishInput");
+  const value = input.value.trim();
+  if (!value || !wishReady || wishBusy) return;
+  wishBusy = true; drawWishlist();
+  try {
+    await run(db.from(WISH_TABLE).insert({text: value}));
+    if (input.value.trim() === value) input.value = "";
+    await loadWishlist();
+  } catch {} finally { wishBusy = false; drawWishlist(); }
+}
+$("wishAdd").onclick = addWishlistItem;
+$("wishInput").onkeydown = event => {
+  if (event.key === "Enter") addWishlistItem();
+};
+$("wishImport").onclick = async () => {
+  const old = readLocal(storageKey("secret-wishlist"));
+  const rows = old.map(item => ({text: String(item.text || "").trim()})).filter(item => item.text);
+  if (!rows.length || !wishReady || wishBusy || !confirm("share these previously private wishlist items with both accounts?")) return;
+  wishBusy = true; drawWishlist();
+  try {
+    await run(db.from(WISH_TABLE).insert(rows));
+    try { localStorage.removeItem(storageKey("secret-wishlist")); } catch {}
+    await loadWishlist();
+  } catch {} finally { wishBusy = false; drawWishlist(); }
+};
+window.addEventListener("focus", () => { if (!$("app").hidden && tab === "wishlist") loadWishlist(); });
+window.addEventListener("beforeunload", saveDraft);
 $("goalBtn").onclick = async () => {
   if (!$("goal").value.trim()) return;
   await run(db.from("goals").insert({ title: $("goal").value, total: target($("goal").value) || 1 }));
   $("goal").value = "";
-  load();
+  load("goals");
 };
+}
 </script>
 </body>
 </html>

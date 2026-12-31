@@ -27,12 +27,18 @@
   #login { max-width:320px; margin:40px auto; }
   #app { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:12px; align-items:start; }
   @media (max-width:700px) { #app { grid-template-columns:minmax(0,1fr); } }
+  #faces button, .face { background:none; border:2px solid transparent; padding:1px; vertical-align:middle; }
+  #faces button.on { border-color:#9c1530; background:#f6d9a8; }
+  #faces img, .face, #cal img { display:inline-block; width:30px; height:30px; margin:0; }
+  #cal img { display:block; margin:auto; width:20px; height:20px; }
+  .comment { margin:6px 0 0 12px; padding-left:8px; border-left:3px solid #c9a46a; }
   [hidden] { display:none !important; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>♥ our days ♥</h1>
+  <p style="text-align:center"><button id="logout" hidden>log out</button></p>
   <section id="login">
     <input id="code" type="password" placeholder="password">
     <button id="loginBtn">enter</button>
@@ -44,6 +50,7 @@
       <section>
         <h2 id="formTitle">write about today</h2>
         <label>who is writing? <select id="who"></select></label>
+        <div id="faces"></div>
         <input id="mood" placeholder="how did you feel?">
         <textarea id="text" placeholder="what happened today?"></textarea>
         <label>add pictures <input id="pics" type="file" accept="image/*" multiple></label>
@@ -70,12 +77,38 @@
 <script>
 const NAMES = ["branko", "ipek"];
 const db = supabase.createClient("https://zxgcegovqphysprsgmkt.supabase.co",
-  "sb_publishable_yYuw-fBRo86HThqeqQBcqg_d1tFr2wn", { auth: { persistSession: false } });
+  "sb_publishable_yYuw-fBRo86HThqeqQBcqg_d1tFr2wn", { auth: { persistSession: true } });
 const EMAIL = "us@ourdays.example";
 const $ = id => document.getElementById(id);
 const iso = d => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 let entries = [], goals = [], editing = null, picked = iso(new Date()), shown = new Date();
 
+// little glossy smileys, drawn here
+const MOUTHS = {
+  happy: '<path d="M9 19q7 8 14 0" />',
+  love: '<path d="M9 20q7 7 14 0" />',
+  ok: '<path d="M10 22h12" />',
+  sad: '<path d="M9 24q7-8 14 0" />',
+  angry: '<path d="M10 23q6-5 12 0M7 7l7 3M25 7l-7 3" />',
+  tired: '<path d="M12 23h8" />'
+};
+let face = "", comments = [];
+function faceUrl(k) {
+  const heart = x => `<path d="M${x} 16l-4-4q-1-4 2-4l2 2 2-2q3 0 2 4z" fill="#d0103a"/>`;
+  const eyes = k === "love" ? heart(11) + heart(21)
+    : k === "tired" ? '<path d="M8 13h6M18 13h6" stroke="#000" stroke-width="2"/>'
+    : '<ellipse cx="11" cy="13" rx="2" ry="3"/><ellipse cx="21" cy="13" rx="2" ry="3"/>';
+  return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><radialGradient id="g" cx=".35" cy=".25" r=".8"><stop stop-color="#fffbd0"/><stop offset=".5" stop-color="#ffd813"/><stop offset="1" stop-color="#e08a00"/></radialGradient><circle cx="16" cy="16" r="15" fill="url(#g)" stroke="#8a5200"/>${eyes}<g fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">${MOUTHS[k]}</g></svg>`);
+}
+function faceImg(k) {
+  const i = el("img", "", "face");
+  i.src = faceUrl(k); i.alt = i.title = k;
+  return i;
+}
+function pick(k) {
+  face = k;
+  [...$("faces").children].forEach(b => b.classList.toggle("on", b.title === k));
+}
 function el(tag, text, cls) {
   const e = document.createElement(tag);
   if (text) e.textContent = text;
@@ -95,6 +128,7 @@ async function run(query) {
 async function load() {
   entries = await run(db.from("entries").select().order("id"));
   goals = await run(db.from("goals").select().order("id"));
+  comments = await run(db.from("comments").select().order("id"));
   draw();
 }
 
@@ -108,6 +142,7 @@ function draw() {
     const b = button(String(d), () => { picked = day; draw(); });
     if (entries.some(e => e.day === day)) b.className = "has";
     if (goals.some(g => g.done && g.done_on === day)) b.textContent = d + " ★";
+    for (const e of entries.filter(e => e.day === day && MOUTHS[e.face])) b.append(faceImg(e.face));
     if (day === picked) b.classList.add("sel");
     cells.push(b);
   }
@@ -117,6 +152,7 @@ function draw() {
   $("entries").replaceChildren(el("p", picked), ...list.map(e => {
     const box = el("div", "", "box");
     box.append(el("b", e.who + "  |  " + (e.mood || "")), el("div", e.body));
+    if (MOUTHS[e.face]) box.prepend(faceImg(e.face), " ");
     for (const src of e.pics || []) {
       const img = el("img");
       img.src = src; img.alt = "diary picture";
@@ -126,6 +162,7 @@ function draw() {
       editing = e.id;
       $("who").value = e.who; $("mood").value = e.mood || ""; $("text").value = e.body || "";
       $("pics").value = "";
+      pick(e.face || "");
       $("formTitle").textContent = "edit entry from " + e.day;
       $("saveBtn").textContent = "save changes";
       $("cancel").hidden = false;
@@ -134,6 +171,23 @@ function draw() {
       if (!confirm("delete this entry?")) return;
       await run(db.from("entries").delete().eq("id", e.id));
       if (editing === e.id) resetForm();
+      load();
+    }));
+    const hearts = e.hearts || [], me = $("who").value;
+    box.append(" ", button((hearts.includes(me) ? "♥ " : "♡ ") + hearts.length, async () => {
+      const name = $("who").value;
+      const next = hearts.includes(name) ? hearts.filter(n => n !== name) : [...hearts, name];
+      await run(db.from("entries").update({ hearts: next }).eq("id", e.id));
+      load();
+    }));
+    if (hearts.length) box.append(" " + hearts.join(", "));
+    for (const c of comments.filter(c => c.entry_id === e.id))
+      box.append(el("div", c.who + ": " + c.body, "comment"));
+    const input = el("input");
+    input.placeholder = "write a comment";
+    box.append(input, button("comment", async () => {
+      if (!input.value.trim()) return;
+      await run(db.from("comments").insert({ entry_id: e.id, who: $("who").value, body: input.value }));
       load();
     }));
     return box;
@@ -185,6 +239,7 @@ async function shrink(file) {
 }
 function resetForm() {
   editing = null;
+  pick("");
   $("mood").value = $("text").value = $("pics").value = "";
   $("formTitle").textContent = "write about today";
   $("saveBtn").textContent = "save entry";
@@ -195,19 +250,32 @@ $("who").replaceChildren(...NAMES.map(n => el("option", n)));
 $("cancel").onclick = resetForm;
 $("prev").onclick = () => { shown = new Date(shown.getFullYear(), shown.getMonth() - 1, 1); draw(); };
 $("next").onclick = () => { shown = new Date(shown.getFullYear(), shown.getMonth() + 1, 1); draw(); };
+$("faces").append(...Object.keys(MOUTHS).map(k => {
+  const b = button("", () => pick(face === k ? "" : k));
+  b.title = k; b.type = "button";
+  b.append(faceImg(k));
+  return b;
+}));
+try { $("who").value = localStorage.getItem("who") || NAMES[0]; } catch {}
+$("who").onchange = () => { try { localStorage.setItem("who", $("who").value); } catch {} draw(); };
+function open_() {
+  $("login").hidden = true;
+  $("app").hidden = $("logout").hidden = false;
+  load();
+}
 $("loginBtn").onclick = async () => {
   const { error } = await db.auth.signInWithPassword({ email: EMAIL, password: $("code").value });
   if (error) { $("msg").textContent = "could not log in: " + error.message; return; }
-  $("login").hidden = true;
-  $("app").hidden = false;
-  load();
+  open_();
 };
+$("logout").onclick = async () => { await db.auth.signOut(); location.reload(); };
+db.auth.getSession().then(({ data }) => { if (data.session) open_(); });
 $("saveBtn").onclick = async () => {
   const files = [...$("pics").files];
-  if (!editing && !$("text").value.trim() && !files.length) return;
+  if (!editing && !$("text").value.trim() && !files.length && !face) return;
   $("saveBtn").disabled = true;
   try {
-    const row = { who: $("who").value, mood: $("mood").value, body: $("text").value };
+    const row = { who: $("who").value, mood: $("mood").value, body: $("text").value, face };
     if (files.length) row.pics = await Promise.all(files.map(shrink));
     if (editing) {
       await run(db.from("entries").update(row).eq("id", editing));

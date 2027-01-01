@@ -448,6 +448,22 @@
   .gallery-tabs button { flex:1 1 auto; min-width:0; white-space:nowrap; padding-left:4px; padding-right:4px; font-size:13px; font-weight:bold; }
   /* tabs stay the same size whichever is selected */
   nav button, nav button.on, .dark nav button, .dark nav button.on { flex:1 1 0; min-width:0; font-weight:bold; font-size:11px; border-width:1px; padding-left:0; padding-right:0; white-space:nowrap; transform:none; }
+  #missed:empty { display:none; }
+  #missed .result { display:block; width:100%; text-align:left; margin-top:6px; background:none; border:1px solid var(--line); color:inherit; box-shadow:none; }
+  /* what you missed: heading like the date, rows like entry cards */
+  section#missed, .dark section#missed { background:none; border:0; box-shadow:none; padding:0; margin-bottom:var(--gap,10px); }
+  #missed h2, .dark #missed h2 { background:none; border:0; margin:0 0 8px; padding:0; font:bold 14px Georgia,serif; color:#7c1028; }
+  .dark #missed h2 { color:#f6d9a8; }
+  #missed .result { background:#fff; border:1px solid #efe1de; border-radius:10px; box-shadow:0 1px 4px #0000000f; padding:14px 12px; margin:0 0 8px; color:#33161c; font-weight:bold; }
+  .dark #missed .result { background:#462a31; border-color:#5c3b43; color:#f1e3dc; }
+  #missed .result::before { content:""; display:inline-block; width:8px; height:8px; margin-right:8px; border-radius:50%; background:#e0213f; }
+  #missed .sort { margin:0 0 0 auto; padding-right:0; }
+  /* settings menu: every row the same size and lined up */
+  #top #gear > div { display:flex; flex-direction:column; align-items:stretch; gap:0; width:220px; padding:6px; }
+  #top #gear > div label { display:flex; align-items:center; gap:5px; margin:0; padding:8px 12px; font-size:13px; border-bottom:1px solid var(--line,#efe1de); }
+  #top #gear > div select { width:auto; margin:0; padding:0; font-size:13px; color:inherit; }
+  #top #gear > div button, .dark #top #gear > div button { display:block; width:100%; min-width:0; min-height:40px; height:40px; margin:0; padding:0 12px; text-align:left; font:13px Verdana,sans-serif; background:none; border:0; border-radius:8px; box-shadow:none; color:inherit; text-decoration:none; }
+  #top #gear > div button:hover { background:#9c153022; }
 </style>
 </head>
 <body>
@@ -455,7 +471,7 @@
 <aside id="memoryRight" class="memory-wall" aria-label="Diary photos from earlier days" hidden></aside>
 <div class="wrap">
   <h1>day by day</h1>
-  <div id="top" hidden><details id="gear"><summary aria-label="settings"><svg class="gold" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 2h4l.5 3 2 .9 2.6-1.8 2.8 2.8-1.8 2.6.9 2 3 .5v4l-3 .5-.9 2 1.8 2.6-2.8 2.8-2.6-1.8-2 .9-.5 3h-4l-.5-3-2-.9-2.6 1.8-2.8-2.8 1.8-2.6-.9-2-3-.5v-4l3-.5.9-2-1.8-2.6 2.8-2.8 2.6 1.8 2-.9zM12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7z"/></svg></summary><div><label>logged in as <select id="who" disabled></select></label><button id="theme" type="button">dark</button><button id="backup" type="button">backup</button><button id="notify" type="button">notifications</button><button id="logout" type="button">log out</button></div></details></div>
+  <div id="top" hidden><details id="gear"><summary aria-label="settings"><svg class="gold" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 2h4l.5 3 2 .9 2.6-1.8 2.8 2.8-1.8 2.6.9 2 3 .5v4l-3 .5-.9 2 1.8 2.6-2.8 2.8-2.6-1.8-2 .9-.5 3h-4l-.5-3-2-.9-2.6 1.8-2.8-2.8 1.8-2.6-.9-2-3-.5v-4l3-.5.9-2-1.8-2.6 2.8-2.8 2.6 1.8 2-.9zM12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7z"/></svg></summary><div><label>logged in as <select id="who" disabled></select></label><button id="theme" type="button">dark</button><button id="move" type="button">speed up old photos</button><button id="backup" type="button">backup</button><button id="notify" type="button">notifications</button><button id="logout" type="button">log out</button></div></details></div>
   <section id="login">
     <input id="code" type="password" placeholder="your password" autocomplete="current-password">
     <button id="loginBtn" type="button" disabled>enter</button>
@@ -466,6 +482,7 @@
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="gold" cx=".35" cy=".25" r=".8"><stop stop-color="#fffbd0"/><stop offset=".5" stop-color="#ffd813"/><stop offset="1" stop-color="#e08a00"/></radialGradient></defs></svg>
   <div id="app" hidden>
       <nav><button data-go="today">today</button><button data-go="calendar">calendar</button><button data-go="bucket">bucket list</button><button data-go="gallery">gallery</button><button data-go="wishlist">wishlist</button></nav>
+      <section id="missed" data-tab="today"></section>
       <button id="write" data-tab="today">write entry</button>
       <section id="form" hidden>
         <h2 id="formTitle">write about today</h2>
@@ -636,6 +653,23 @@ let entriesReady = false, galleryPaintKey = "", activeCards = new Map();
 const emptyPics = [];
 const picsOf = e => photoCache.get(e.id) || emptyPics;
 // videos live in private supabase storage, so each one needs a temporary link
+const isFile = p => typeof p === "string" && !/^(data|blob|https?):/.test(p);
+async function toUrls(list) {
+  const paths = list.filter(isFile);
+  if (!paths.length) return list;
+  const { data, error } = await db.storage.from("videos").createSignedUrls(paths, 604800);
+  if (error) throw error;
+  const url = new Map(data.map(d => [d.path, d.signedUrl]));
+  return list.map(p => isFile(p) ? url.get(p) : p).filter(Boolean);
+}
+async function uploadPhoto(who, dataUrl) {
+  const blob = await (await fetch(dataUrl)).blob();
+  const path = who + "/photo-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
+  const { error } = await db.storage.from("videos").upload(path, blob, { contentType: "image/jpeg" });
+  if (error) throw error;
+  return path;
+}
+const storedPics = async id => ((await run(db.from("entries").select("pics").eq("id", id)))[0]?.pics || []).filter(isFile);
 const videoUrls = new Map();
 function videoEl(path) {
   const v = document.createElement("video");
@@ -990,11 +1024,12 @@ async function pumpPhotos() {
         const {data,error} = await db.from("entries").select("id,pics").in("id", ids);
         if (error) throw error;
         const byId = new Map((data || []).map(e => [e.id, e.pics || []]));
-        ids.forEach(id => {
-          if (pendingPhotos.get(id) !== token) return;
-          photoCache.set(id, byId.get(id) || []);
+        for (const id of ids) {
+          const urls = await toUrls(byId.get(id) || []);
+          if (pendingPhotos.get(id) !== token) continue;
+          photoCache.set(id, urls);
           pendingPhotos.delete(id);
-        });
+        }
       } catch (error) {
         console.warn("could not load diary photos:", error);
         ids.forEach(id => {
@@ -1109,11 +1144,13 @@ const seenKey = () => "day-by-day:" + $("who").value + ":seen";
 let seen = null, pendingEntry = new URLSearchParams(location.search).get("entry");
 const unreadOf = e => [
   ...(e.who === $("who").value ? [] : ["e" + e.id]),
-  ...comments.filter(c => c.entry_id === e.id && c.who !== $("who").value).map(c => "c" + c.id)
+  ...comments.filter(c => c.entry_id === e.id && c.who !== $("who").value).map(c => "c" + c.id),
+  ...(e.who === $("who").value ? (e.hearts || []).filter(n => n !== e.who).map(n => "h" + e.id + n) : [])
 ].filter(k => seen && !seen.has(k));
 function saveSeen() { try { localStorage.setItem(seenKey(), JSON.stringify([...seen])); } catch {} }
 function initSeen() {
   if (seen || !entriesReady) return;
+  queueMicrotask(loadNewWishes);
   try { const raw = localStorage.getItem(seenKey()); if (raw) seen = new Set(JSON.parse(raw)); } catch {}
   // first visit on this device: everything already there counts as read
   if (!seen) { seen = new Set([...entries.map(e => "e" + e.id), ...comments.map(c => "c" + c.id)]); saveSeen(); }
@@ -1136,6 +1173,7 @@ function goPending() {
 const goalDrafts = new Map();
 function draw() {
   initSeen();
+  queueMicrotask(drawMissed);
   const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const next = new Date(now.getFullYear(), now.getMonth() + (now.getDate() > 17 ? 1 : 0), 17);
   const days = Math.round((next - today) / 86400000);
@@ -1228,7 +1266,9 @@ function draw() {
       $("formTitle").scrollIntoView();
     }), button("delete", async () => {
       if (!confirm("delete this entry?")) return;
+      const files = await storedPics(e.id);
       await run(db.from("entries").delete().eq("id", e.id));
+      await removeVideos(files);
       await removeVideos(e.videos);
       if (editing === e.id) resetForm();
       invalidatePhoto(e.id);
@@ -1597,9 +1637,24 @@ $("backup").onclick = async () => {
     };
     const copy = {};
     for (const table of ["entries", "comments", "goals", "day_by_day_wishlist"]) copy[table] = await all(table);
+    if (!window.JSZip) await new Promise((ok, no) => {
+      const tag = document.createElement("script");
+      tag.src = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
+      tag.onload = ok; tag.onerror = () => no(new Error("could not load the zip tool"));
+      document.head.append(tag);
+    });
+    const zip = new JSZip();
+    zip.file("data.json", JSON.stringify(copy));
+    const paths = copy.entries.flatMap(e => [...(e.pics || []).filter(isFile), ...(e.videos || [])]);
+    for (const [n, path] of paths.entries()) {
+      $("backup").textContent = "file " + (n + 1) + "/" + paths.length;
+      const { data, error } = await db.storage.from("videos").download(path);
+      if (error) throw error;
+      zip.file("media/" + path, data);
+    }
     const a = el("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(copy)], { type: "application/json" }));
-    a.download = "day-by-day-backup-" + iso(new Date()) + ".json";
+    a.href = URL.createObjectURL(await zip.generateAsync({ type: "blob" }));
+    a.download = "day-by-day-backup-" + iso(new Date()) + ".zip";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   } catch (e) { alert("backup failed: " + e.message); }
@@ -1640,6 +1695,76 @@ function runSearch() {
 }
 $("search").oninput = runSearch;
 document.addEventListener("click", e => { if (!$("gear").contains(e.target)) $("gear").open = false; });
+$("move").onclick = async () => {
+  $("move").disabled = true;
+  try {
+    const me = $("who").value, mine = entries.filter(e => e.who === me);
+    let moved = 0;
+    for (const [n, e] of mine.entries()) {
+      $("move").textContent = "checking " + (n + 1) + "/" + mine.length;
+      const pics = (await run(db.from("entries").select("pics").eq("id", e.id)))[0]?.pics || [];
+      if (!pics.some(p => p.startsWith("data:"))) continue;
+      const next = [];
+      for (const p of pics) next.push(p.startsWith("data:") ? await uploadPhoto(me, p) : p);
+      await run(db.from("entries").update({ pics: next }).eq("id", e.id));
+      invalidatePhoto(e.id);
+      moved++;
+    }
+    alert("done. moved photos in " + moved + (moved === 1 ? " entry." : " entries."));
+    location.reload();
+  } catch (err) { alert("stopped: " + err.message + " (you can try again)"); }
+  $("move").disabled = false;
+  $("move").textContent = "speed up old photos";
+};
+let newWishes = [], wishSince = null;
+async function loadNewWishes() {
+  const key = "day-by-day:" + $("who").value + ":wish-since";
+  try { wishSince = localStorage.getItem(key); if (!wishSince) localStorage.setItem(key, wishSince = new Date().toISOString()); } catch {}
+  const { data, error } = await db.from(WISH_TABLE).select("id,who,created_at").order("created_at", { ascending: false }).limit(20);
+  if (error) return console.warn("could not check the wishlist:", error);
+  newWishes = data || [];
+  drawMissed();
+}
+// wishlist and bucket list additions by the other person
+function unreadAdds() {
+  if (!seen) return [];
+  const me = $("who").value;
+  return [
+    ...newWishes.filter(w => w.who !== me && wishSince && Date.parse(w.created_at) > Date.parse(wishSince))
+      .map(w => ({ key: "w" + w.id, text: w.who + " added to the wishlist", tab: "wishlist" })),
+    ...goals.filter(g => g.added_by && g.added_by !== me)
+      .map(g => ({ key: "g" + g.id, text: g.added_by + " added to the bucket list: " + g.title, tab: "bucket" }))
+  ].filter(a => !seen.has(a.key));
+}
+function drawMissed() {
+  const list = entries.filter(e => unreadOf(e).length).sort((a, b) => b.day.localeCompare(a.day));
+  const adds = unreadAdds();
+  if (!list.length && !adds.length) return $("missed").replaceChildren();
+  const rows = list.slice(0, 10).map(e => {
+    const keys = unreadOf(e), said = [];
+    if (keys.includes("e" + e.id)) said.push(e.who + " wrote an entry");
+    const c = keys.filter(k => k[0] === "c").length;
+    const likers = keys.filter(k => k[0] === "h").map(k => k.slice(("h" + e.id).length));
+    if (c) said.push(c + (c === 1 ? " new comment" : " new comments"));
+    if (likers.length) said.push(likers.join(", ") + " liked your entry");
+    const b = button(said.join(" · ") + " · " + nice(e.day), () => openGalleryEntry(e));
+    b.className = "result";
+    return b;
+  });
+  const all = button("mark all as read", () => {
+    list.forEach(e => unreadOf(e).forEach(k => seen.add(k)));
+    adds.forEach(a => seen.add(a.key));
+    saveSeen(); draw();
+  });
+  all.className = "sort";
+  const added = adds.map(a => {
+    const b = button(a.text, () => { seen.add(a.key); saveSeen(); show(a.tab); });
+    b.className = "result";
+    return b;
+  });
+  $("missed").replaceChildren(el("h2", "what you missed"), ...rows, ...added, all);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && seen && !$("app").hidden) loadNewWishes(); });
 $("notify").onclick = async () => {
   if (!("PushManager" in window)) return alert("on iphone, add the site to your home screen and open it from there.");
   try {
@@ -1803,17 +1928,13 @@ try {
     .on("postgres_changes", { event: "*", schema: "public" }, payload => {
       if ($("app").hidden) return;
       if ([BOOKMARK_TABLE,DRAFT_TABLE].includes(payload.table)) { queueSync(400); return; }
-      if (payload.table === WISH_TABLE) { if (tab === "wishlist") loadWishlist(); return; }
+      if (payload.table === WISH_TABLE) { loadNewWishes(); if (tab === "wishlist") loadWishlist(); return; }
       if (payload.table === "entries") {
         const row = payload.new || {};
         const id = row.id ?? payload.old?.id;
         if (id != null) {
-          if (Array.isArray(row.pics)) {
-            const cached = photoCache.get(id);
-            if (!cached || cached.length !== row.pics.length || cached.some((v,i)=>v!==row.pics[i])) {
-              invalidatePhoto(id); photoCache.set(id,row.pics);
-            }
-          } else if (payload.eventType === "DELETE" || payload.eventType === "UPDATE") invalidatePhoto(id);
+          if (payload.eventType === "DELETE" || payload.eventType === "UPDATE") invalidatePhoto(id);
+          if (Array.isArray(row.pics)) invalidatePhoto(id);
         }
       }
       refresh(payload.table);
@@ -1846,11 +1967,12 @@ $("saveBtn").onclick = async () => {
     }
     if (files.length) {
       row.pics = [];
-      for (const file of files) row.pics.push(await shrink(file));
+      for (const file of files) row.pics.push(await uploadPhoto(row.who, await shrink(file)));
     }
+    const oldPics = editing && files.length ? await storedPics(editing) : [];
     if (editing) {
       await run(db.from("entries").update(row).eq("id", editing));
-      if (files.length) { invalidatePhoto(editing); photoCache.set(editing,row.pics); }
+      if (files.length) { invalidatePhoto(editing); await removeVideos(oldPics); }
       if (clips.length) await removeVideos(old);
     } else {
       row.day = picked = iso(new Date());

@@ -374,6 +374,76 @@
   .head details { order:2; margin-left:0; }
   .head small { order:1; margin-left:auto; }
   #cal button img { width:17px; height:17px; }
+  #stats { display:none; }
+  svg.gold { fill:url(#gold) !important; stroke:#8a5200 !important; stroke-width:1 !important; }
+  #top summary svg { display:block; width:26px; height:26px; }
+  summary svg.gold { width:20px; height:20px; display:block; }
+  #entries .entry-actions button.bookmark, .dark #entries .entry-actions button.bookmark { background:none; border:0; box-shadow:none; padding:4px; min-width:32px; min-height:32px; }
+  .bookmark svg { display:block; width:18px; height:18px; }
+  .entry-actions .bookmark, .entry-actions details { order:3; }
+  .entry-actions small.entry-time { order:1; }
+  #entries .bookmark:not(.on) svg { fill:none !important; stroke:#c8901a !important; stroke-width:2 !important; }
+  /* one box less: entries sit straight on the background */
+  section[data-tab="today calendar"], .dark section[data-tab="today calendar"] { background:transparent; border:0; box-shadow:none; padding:0; }
+  #entries > p { color:#f6d9a8; }
+  /* cream light theme */
+  :root:not(.dark) body { background:#f6ecd9; }
+  :root:not(.dark) h1 { color:#7c1028; text-shadow:none; }
+  :root:not(.dark) #entries > p { color:#7c1028; }
+  @media (max-width:700px) { :root:not(.dark) nav { background:#ecdcc0; } }
+  /* gallery: polaroids */
+  .gallery-tabs { gap:0; padding:3px; border-radius:999px; background:#efe0d6; }
+  .gallery-tabs button, .dark .gallery-tabs button { background:none; border:0; box-shadow:none; color:#6b3a43; border-radius:999px; }
+  .gallery-tabs button[aria-pressed="true"], .dark .gallery-tabs button[aria-pressed="true"] { background:#8a1830; color:#fff; }
+  .dark .gallery-tabs { background:#33191f; }
+  .dark .gallery-tabs button { color:#d4bcbc; }
+  #gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(135px,1fr)); gap:12px; }
+  #gallery:empty { display:block; }
+  #gallery .shot { display:block; min-width:0; padding:7px 7px 5px; background:#fff; box-shadow:0 3px 9px #0003; border-radius:3px; text-align:center; }
+  #gallery .gallery-photo { width:100%; border-radius:0; }
+  #gallery .gallery-photo img { display:block; width:100%; height:auto; aspect-ratio:1; object-fit:cover; margin:0; border:0; border-radius:0; }
+  #gallery .shot small { display:block; margin-top:5px; font:italic 12px Georgia,serif; color:#6b3a43; }
+  /* bucket list: one clean card per goal */
+  #goals .box { padding:14px; }
+  #goals .box b { font:bold 16px Georgia,serif; }
+  #goals .row { gap:10px; margin-top:8px; }
+  #goals progress { appearance:none; flex:1; height:8px; border:0; border-radius:99px; overflow:hidden; background:#efe0d6; }
+  #goals progress::-webkit-progress-bar { background:#efe0d6; }
+  #goals progress::-webkit-progress-value { background:#9c1530; border-radius:99px; }
+  #goals progress::-moz-progress-bar { background:#9c1530; }
+  #goals .item { margin-top:0; padding:7px 0; border-top:1px solid #f0e2de; }
+  #goals .item label { display:flex; align-items:center; gap:10px; min-height:28px; }
+  #goals input[type=checkbox] { flex:none; width:20px; height:20px; margin:0; accent-color:#9c1530; }
+  #goals small { font-size:11px; }
+  .dark #goals progress, .dark #goals progress::-webkit-progress-bar { background:#5c3b43; }
+  .dark #goals .item { border-color:#5c3b43; }
+  .sort { display:block; margin:0 0 10px auto; font-size:11px; }
+  .sort, .dark .sort { background:none; border:0; box-shadow:none; color:#9c1530; }
+  .dark .sort { color:#ff9aa9; }
+  #viewer { cursor:default; max-width:94vw; }
+  #viewer img { max-height:76vh; margin:0 auto; }
+  #viewer > div { display:flex; gap:8px; justify-content:center; margin-top:8px; }
+  .sortbar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 6px; }
+  .sortbar b { font:bold 14px Georgia,serif; color:#7c1028; }
+  .dark .sortbar b { color:#f6d9a8; }
+  .sortbar .sort { margin:0 0 0 auto; padding-right:0; }
+  #goals .goal-tools .editor-actions button, .dark #goals .goal-tools .editor-actions button { background:linear-gradient(#b51d38,#740b20); border:1px solid #4d0613; color:#fff; text-decoration:none; text-align:center; width:100%; min-height:44px; }
+  #viewer [hidden] { display:none; }
+  #entries .closed .media { display:none; }
+  #entries video.media { display:block; width:100%; max-height:70vh; margin-top:8px; border-radius:8px; background:#000; }
+  .entry-link { display:block; margin-top:6px; color:#9c1530; overflow-wrap:anywhere; text-transform:none; }
+  .dark .entry-link { color:#ff9aa9; }
+  #viewer video { display:block; max-width:88vw; max-height:76vh; margin:0 auto; }
+  #gallery .is-video { position:relative; }
+  #gallery .is-video video { display:block; width:100%; aspect-ratio:1; object-fit:cover; background:#000; pointer-events:none; }
+  #gallery .is-video::after { content:"▶"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:30px; color:#fff; text-shadow:0 2px 6px #000; }
+  /* darker polaroids at night */
+  .dark #gallery .shot { background:#5a3b43; }
+  .dark #gallery .shot small { color:#f3e0d6; }
+  .dark #viewer { background:#3a2127; }
+  /* calendar rows stay the same height */
+  #cal button, #cal button.has { height:44px; min-height:44px; max-height:44px; padding:0; overflow:hidden; line-height:1.15; }
+  #cal button img, #cal img { display:inline-block; width:14px; height:14px; margin:0 1px; vertical-align:middle; }
 </style>
 </head>
 <body>
@@ -381,7 +451,7 @@
 <aside id="memoryRight" class="memory-wall" aria-label="Diary photos from earlier days" hidden></aside>
 <div class="wrap">
   <h1>day by day</h1>
-  <div id="top" hidden><details id="gear"><summary aria-label="settings">⚙</summary><div><label>logged in as <select id="who" disabled></select></label><button id="theme" type="button">dark</button><button id="backup" type="button">backup</button><button id="notify" type="button">notifications</button><button id="logout" type="button">log out</button></div></details></div>
+  <div id="top" hidden><details id="gear"><summary aria-label="settings"><svg class="gold" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 2h4l.5 3 2 .9 2.6-1.8 2.8 2.8-1.8 2.6.9 2 3 .5v4l-3 .5-.9 2 1.8 2.6-2.8 2.8-2.6-1.8-2 .9-.5 3h-4l-.5-3-2-.9-2.6 1.8-2.8-2.8 1.8-2.6-.9-2-3-.5v-4l3-.5.9-2-1.8-2.6 2.8-2.8 2.6 1.8 2-.9zM12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7z"/></svg></summary><div><label>logged in as <select id="who" disabled></select></label><button id="theme" type="button">dark</button><button id="backup" type="button">backup</button><button id="notify" type="button">notifications</button><button id="logout" type="button">log out</button></div></details></div>
   <section id="login">
     <input id="code" type="password" placeholder="your password" autocomplete="current-password">
     <button id="loginBtn" type="button" disabled>enter</button>
@@ -389,6 +459,7 @@
     <noscript>JavaScript must be enabled to sign in.</noscript>
   </section>
 
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="gold" cx=".35" cy=".25" r=".8"><stop stop-color="#fffbd0"/><stop offset=".5" stop-color="#ffd813"/><stop offset="1" stop-color="#e08a00"/></radialGradient></defs></svg>
   <div id="app" hidden>
       <nav><button data-go="today">today</button><button data-go="calendar">calendar</button><button data-go="bucket">bucket list</button><button data-go="gallery">gallery</button><button data-go="wishlist">wishlist</button></nav>
       <button id="write" data-tab="today">write entry</button>
@@ -398,11 +469,13 @@
         <input id="mood" placeholder="how did you feel?">
         <textarea id="text" placeholder="what happened today?"></textarea>
         <label>add pictures <input id="pics" type="file" accept="image/*" multiple></label>
+        <label>add videos (50 mb max each) <input id="vids" type="file" accept="video/*" multiple></label>
+        <input id="links" type="text" inputmode="url" autocapitalize="none" placeholder="add links (optional)">
         <button id="saveBtn">save entry</button>
         <small id="draftSync" class="wishlist-note" role="status"></small>
         <button id="cancel" hidden>cancel editing</button>
       </section>
-      <section data-tab="calendar"><input id="search" type="search" placeholder="search entries by word"><div id="results"></div></section>
+      <section data-tab="calendar"><input id="search" type="search" placeholder="search a word or date"><div id="results"></div></section>
       <section data-tab="calendar">
       <h2>our calendar <small id="countdown"></small></h2>
       <div class="nav"><button id="prev">&lt;&lt;</button><b id="month"></b><button id="next">&gt;&gt;</button></div>
@@ -419,11 +492,13 @@
       <div id="goals"></div>
     </section>
       <section data-tab="gallery">
-        <h2>gallery &amp; bookmarks</h2>
+        <h2>memories</h2>
         <div class="row gallery-tabs">
           <button id="showPhotos" type="button" aria-pressed="true">photos</button>
           <button id="showBookmarks" type="button" aria-pressed="false">bookmarks</button>
+          <button id="showAll" type="button" aria-pressed="false">all entries</button>
         </div>
+        <div class="sortbar"><b id="sortLabel"></b><button id="sort" class="sort" type="button">newest first ↓</button></div>
         <div id="gallery"></div>
         <button id="galleryMore" class="gallery-more" type="button" hidden>more photos</button>
         <small id="bookmarkSync" class="wishlist-note" role="status"></small>
@@ -445,6 +520,7 @@
   </div>
 </div>
 
+<dialog id="viewer"><img id="viewerImg" alt=""><video id="viewerVideo" controls playsinline hidden></video><div><button id="viewerJump" type="button">go to entry</button><button id="viewerClose" type="button">close</button></div></dialog>
 <dialog id="big" onclick="this.close()"><img alt="large diary picture"></dialog>
 
 <script>
@@ -556,7 +632,25 @@ let photoQueue = [], photoRunning = false, photoRevision = 0, entryRevision = 0,
 let entriesReady = false, galleryPaintKey = "", activeCards = new Map();
 const emptyPics = [];
 const picsOf = e => photoCache.get(e.id) || emptyPics;
-let bookmarkOnly = false;
+// videos live in private supabase storage, so each one needs a temporary link
+const videoUrls = new Map();
+function videoEl(path) {
+  const v = document.createElement("video");
+  v.playsInline = true; v.preload = "metadata";
+  if (!videoUrls.has(path)) videoUrls.set(path, db.storage.from("videos").createSignedUrl(path, 604800)
+    .then(({ data, error }) => { if (error) throw error; return data.signedUrl; }));
+  videoUrls.get(path).then(url => v.src = url + "#t=0.1").catch(() => videoUrls.delete(path));
+  return v;
+}
+const removeVideos = async paths => {
+  if (!paths?.length) return;
+  const { error } = await db.storage.from("videos").remove(paths);
+  if (error) console.warn("could not remove video:", error);
+};
+const linksFrom = text => text.split(/[\s,]+/).filter(Boolean)
+  .map(t => /^https?:\/\//i.test(t) ? t : "https://" + t)
+  .filter(t => { try { return new URL(t).hostname.includes("."); } catch { return false; } });
+let bookmarkOnly = false, allView = false, oldest = false, viewing = null;
 const storageKey = suffix => "day-by-day:" + $("who").value + ":" + suffix;
 const readLocal = key => { try { return JSON.parse(localStorage.getItem(key) || "[]"); } catch { return []; } };
 let bookmarks = [], activeUserId = null, syncRunning = false, syncAgain = false, syncTimer;
@@ -760,7 +854,10 @@ function zoom(src) { $("big").firstElementChild.src = src; $("big").showModal();
 function menu(...buttons) {
   const d = el("details"), list = el("div");
   list.append(...buttons);
-  d.append(el("summary", "⋯"), list);
+  const dots = el("summary");
+  dots.setAttribute("aria-label", "more");
+  dots.innerHTML = gold("M4 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM20 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z");
+  d.append(dots, list);
   return d;
 }
 let tab = "today", writing = false;
@@ -822,7 +919,7 @@ async function load(...tables) {
   if (!tables.length) tables = ["entries", "goals", "comments"];
   const results = await Promise.allSettled([...new Set(tables)].map(async table => {
     const version = ++tableVersions[table];
-    const fields = table === "entries" ? "id,who,day,face,mood,body,posted_at,hearts" : "*";
+    const fields = table === "entries" ? "id,who,day,face,mood,body,posted_at,hearts,videos,links" : "*";
     const rows = await run(db.from(table).select(fields).order("id"));
     if (version !== tableVersions[table]) return;
     if (table === "entries") {
@@ -851,14 +948,14 @@ function savedEntriesNow() {
   return entries.filter(e => e.who !== $("who").value && ids.has(String(e.id)));
 }
 function diaryRows() {
-  return tab === "gallery" && bookmarkOnly ? savedEntriesNow() :
+  return tab === "gallery" && allView ? [...entries] : tab === "gallery" && bookmarkOnly ? savedEntriesNow() :
     (tab === "today" || tab === "calendar" ? entries.filter(e => e.day === picked) : []);
 }
 function schedulePhotos() {
   if (!entriesReady || $("app").hidden) return;
   const visible = diaryRows().sort(recentFirst);
   let history = [];
-  if (wideScreen.matches || (tab === "gallery" && !bookmarkOnly)) {
+  if (wideScreen.matches || (tab === "gallery" && !bookmarkOnly && !allView)) {
     history = [...entries].sort(recentFirst);
     // On phones, only fetch enough history to fill the currently requested page.
     if (!wideScreen.matches) {
@@ -915,7 +1012,7 @@ async function pumpPhotos() {
 function paintPhotoUpdates() {
   paintStats();
   for (const card of activeCards.values()) paintEntryPhotos(card);
-  if (tab === "gallery" && !bookmarkOnly) drawGallery();
+  if (tab === "gallery" && !bookmarkOnly && !allView) drawGallery();
   if (wideScreen.matches) scheduleWallPaint();
 }
 let wallTimer = null;
@@ -927,13 +1024,14 @@ function scheduleWallPaint() {
   }, 250);
 }
 function paintStats() {
-  const availableCount = entries.reduce((n,e) => n + picsOf(e).length,0);
+  const availableCount = entries.reduce((n,e) => n + picsOf(e).length + (e.videos?.length || 0),0);
   const complete = entriesReady && entries.every(e => photoCache.has(e.id));
   const photoText = complete ? availableCount + " photos" : (availableCount ? availableCount + "+ photos" : "photos: —");
   const completed = goals.filter(g=>g.done).length;
   const count = savedEntriesNow().length;
   $("stats").textContent = entries.length+" entries · "+photoText+" · "+completed+"/"+goals.length+" goals completed · "+count+" bookmarks";
   $("showBookmarks").textContent = "bookmarks ("+count+")";
+  $("showPhotos").textContent = "photos (" + availableCount + (complete ? ")" : "+)");
 }
 function paintEntryPhotos(card) {
   const { entry, box, photos, info, commentCount } = card;
@@ -941,7 +1039,7 @@ function paintEntryPhotos(card) {
   const hearts = entry.hearts || [];
   const text = [hearts.length && "♥ "+hearts.length,
     commentCount && commentCount+(commentCount>1?" comments":" comment"),
-    list.length && list.length+(list.length>1?" photos":" photo")].filter(Boolean).join("   ");
+    list.length && list.length+(list.length>1?" photos":" photo"), entry.videos?.length && entry.videos.length+(entry.videos.length>1?" videos":" video"), entry.links?.length && entry.links.length+(entry.links.length>1?" links":" link")].filter(Boolean).join("   ");
   info.textContent = text; info.hidden = !text;
   if (box.classList.contains("closed")) return;
   if (card.renderedPics === list) return;
@@ -1044,12 +1142,13 @@ function draw() {
   if (tab === "wishlist") drawWishlist();
   paintStats();
   const y = shown.getFullYear(), m = shown.getMonth();
-  const myBookmarks = savedEntriesNow();
-  const savedView = tab === "gallery" && bookmarkOnly;
+  const myBookmarks = allView ? [...entries] : savedEntriesNow();
+  const savedView = tab === "gallery" && (bookmarkOnly || allView);
   const diaryView = tab === "today" || tab === "calendar" || savedView;
-  $("showPhotos").setAttribute("aria-pressed", String(!bookmarkOnly));
+  $("showPhotos").setAttribute("aria-pressed", String(!bookmarkOnly && !allView));
+  $("showAll").setAttribute("aria-pressed", String(allView));
   $("showBookmarks").setAttribute("aria-pressed", String(bookmarkOnly));
-  $("gallery").hidden = bookmarkOnly;
+  $("gallery").hidden = bookmarkOnly || allView;
   $("galleryMore").hidden = true;
   $("savedEntries").hidden = !savedView;
   const entryHost = savedView ? $("savedEntries") : $("diaryPanel");
@@ -1064,7 +1163,7 @@ function draw() {
     if (entries.some(e => e.day === day)) b.className = "has";
     if (goals.some(g => g.done && g.done_on === day)) b.textContent = d + " ★";
     const moods = entries.filter(e => e.day === day && MOUTHS[e.face]);
-    if (moods.length) b.append(...moods.slice(0, 2).map(e => faceImg(e.face)));
+    if (moods.length) b.append(el("br"), ...moods.slice(0, 2).map(e => faceImg(e.face)));
     if (d === 17) { b.classList.add("anni"); b.title = "our anniversary"; }
     if (entries.some(e => e.day === day && unreadOf(e).length)) b.classList.add("unread");
     if (day === picked) b.classList.add("sel");
@@ -1075,7 +1174,9 @@ function draw() {
   activeCards = new Map();
   if (diaryView) {
   const list = (savedView ? myBookmarks : entries.filter(e => e.day === picked)).sort(recentFirst);
-  $("entries").replaceChildren(el("p", savedView ? "bookmarked memories" : nice(picked)), ...list.map(e => {
+  if (savedView && oldest) list.reverse();
+  $("sortLabel").textContent = !savedView ? "" : allView ? list.length + (list.length === 1 ? " entry" : " entries") : "bookmarked memories";
+  $("entries").replaceChildren(...(savedView ? [] : [el("p", nice(picked))]), ...list.map(e => {
     const box = el("div", "", "box");
     box.dataset.entryId = String(e.id);
     const head = el("div", "", "head");
@@ -1084,7 +1185,10 @@ function draw() {
     if (e.mood) head.append(el("span", e.mood, "title"));
     const actions = el("div", "", "entry-actions");
     if (e.who !== $("who").value) {
-      const mark = button(bookmarks.includes(String(e.id)) ? "★" : "☆", () => toggleBookmark(e.id));
+      const mark = button("", () => toggleBookmark(e.id));
+      mark.className = bookmarks.includes(String(e.id)) ? "bookmark on" : "bookmark";
+      mark.innerHTML = gold("M6 2h12v20l-6-5-6 5z");
+      mark.setAttribute("aria-pressed", bookmarks.includes(String(e.id)));
       mark.title = bookmarks.includes(String(e.id)) ? "remove bookmark" : "bookmark this memory";
       mark.setAttribute("aria-label", mark.title);
       actions.append(mark);
@@ -1095,10 +1199,22 @@ function draw() {
     box.append(el("div", e.body, "body"));
     const photoHolder = el("div", "", "entry-photo-list");
     box.append(photoHolder);
+    for (const path of e.videos || []) {
+      const v = videoEl(path);
+      v.controls = true; v.className = "media";
+      box.append(v);
+    }
+    for (const url of e.links || []) {
+      if (!/^https?:\/\//i.test(url)) continue;
+      const a = el("a", url.replace(/^https?:\/\/(www\.)?/i, ""), "media entry-link");
+      a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      box.append(a);
+    }
     if (e.who === $("who").value) actions.append(menu(button("edit", () => {
       editing = e.id;
       $("who").value = e.who; $("mood").value = e.mood || ""; $("text").value = e.body || "";
-      $("pics").value = "";
+      $("pics").value = $("vids").value = "";
+      $("links").value = (e.links || []).join(" ");
       pick(e.face || "");
       $("formTitle").textContent = "edit entry from " + nice(e.day);
       $("saveBtn").textContent = "save changes";
@@ -1110,11 +1226,14 @@ function draw() {
     }), button("delete", async () => {
       if (!confirm("delete this entry?")) return;
       await run(db.from("entries").delete().eq("id", e.id));
+      await removeVideos(e.videos);
       if (editing === e.id) resetForm();
       invalidatePhoto(e.id);
       load("entries");
     })));
     if (e.posted_at) actions.append(el("small", new Date(e.posted_at).toLocaleTimeString("sk-SK", { hour: "2-digit", minute: "2-digit" }), "entry-time"));
+    const bm = actions.querySelector(".bookmark");
+    if (bm) actions.append(bm);
     const hearts = e.hearts || [], me = $("who").value;
     const row = el("div", "", "row");
     row.append(button((hearts.includes(me) ? "♥ " : "♡ ") + hearts.length, async () => {
@@ -1168,16 +1287,16 @@ function draw() {
       if (box.classList.toggle("closed")) opened.delete(e.id);
       else { opened.add(e.id); markRead(e, box); paintEntryPhotos(card); schedulePhotos(); }
     };
-    box.onclick = ev => { if (!ev.target.closest("button, input, details, label, img.thumb") && !String(getSelection())) flip(); };
+    box.onclick = ev => { if (!ev.target.closest("button, input, details, label, a, video, img.thumb") && !String(getSelection())) flip(); };
     box.onkeydown = ev => { if (ev.key === "Enter" && ev.target === box) flip(); };
     return box;
   }));
-  if (!list.length) $("entries").append(el("p", savedView ? "no bookmarks yet." : "no entries on this day."));
+  if (!list.length) $("entries").append(el("p", savedView ? (allView ? "no entries yet." : "no bookmarks yet.") : "no entries on this day."));
   for (const g of goals.filter(g => !savedView && g.done && g.done_on === picked))
     $("entries").append(el("div", "★ completed: " + g.title, "box"));
 
   }
-  if (tab === "gallery" && !bookmarkOnly) drawGallery();
+  if (tab === "gallery" && !bookmarkOnly && !allView) drawGallery();
   if (tab === "bucket") {
   $("goals").replaceChildren(...goals.map(g => {
     const box = el("div", "", g.done ? "box done" : "box");
@@ -1334,30 +1453,45 @@ function draw() {
   schedulePhotos();
 }
 function drawGallery() {
-  const tiles = [...entries].sort(recentFirst).flatMap(e => picsOf(e).map((src,index) => ({e,src,index})));
+  const tiles = [...entries].sort(recentFirst).flatMap(e => [...picsOf(e).map((src,index) => ({e,src,index})), ...(e.videos || []).map((video,index) => ({e,video,index}))]);
+  if (oldest) tiles.reverse();
   const moreUnknown = entries.some(e => !photoCache.has(e.id) && !failedPhotos.has(e.id));
   $("galleryMore").hidden = !(tiles.length > galleryLimit || (tiles.length >= galleryLimit && moreUnknown));
-  const key = entryRevision + ":" + photoRevision + ":" + galleryLimit;
+  const key = entryRevision + ":" + photoRevision + ":" + galleryLimit + ":" + oldest;
   $("gallery").setAttribute("data-loading", entriesReady && entries.every(e=>photoCache.has(e.id)) ? "false" : failedPhotos.size ? "error" : "true");
   if (key === galleryPaintKey) return;
   galleryPaintKey = key;
-  $("gallery").replaceChildren(...tiles.slice(0,galleryLimit).map(({e,src,index}) => {
+  $("gallery").replaceChildren(...tiles.slice(0,galleryLimit).map(({e,src,video,index}) => {
     const wrap = el("div");
-    wrap.style.display = "inline-flex";
-    wrap.style.flexDirection = "column";
-    wrap.style.maxWidth = "100px";
-    const photo = button("", () => openGalleryEntry(e));
+    wrap.className = "shot";
+    const photo = button("", () => {
+      viewing = e;
+      $("viewerImg").hidden = !!video;
+      $("viewerVideo").hidden = !video;
+      if (video) {
+        videoUrls.get(video)?.then(url => $("viewerVideo").src = url);
+      } else {
+        $("viewerImg").src = src;
+        $("viewerImg").alt = "picture from " + nice(e.day);
+      }
+      $("viewer").showModal();
+    });
     photo.className = "gallery-photo";
     photo.type = "button";
-    photo.title = "open diary entry from " + nice(e.day);
-    photo.setAttribute("aria-label", "open diary entry from " + nice(e.day) + ", photo " + (index + 1));
-    const img = el("img");
-    img.loading = "lazy"; img.decoding = "async"; img.src = src;
-    img.alt = "picture from " + nice(e.day);
-    photo.append(img);
+    photo.title = "view picture from " + nice(e.day);
+    photo.setAttribute("aria-label", "view picture from " + nice(e.day) + ", photo " + (index + 1));
+    if (video) {
+      const v = videoEl(video);
+      v.muted = true;
+      photo.classList.add("is-video");
+      photo.append(v);
+    } else {
+      const img = el("img");
+      img.loading = "lazy"; img.decoding = "async"; img.src = src;
+      img.alt = "picture from " + nice(e.day);
+      photo.append(img);
+    }
     const caption = el("small", nice(e.day));
-    caption.style.fontSize = "10px";
-    caption.style.overflowWrap = "anywhere";
     wrap.append(photo, caption);
     return wrap;
   }));
@@ -1430,6 +1564,7 @@ async function syncDraft(owner) {
   }
 }
 function resetForm() {
+  $("vids").value = $("links").value = "";
   editing = null;
   writing = false;
   $("form").hidden = true;
@@ -1483,7 +1618,12 @@ $("theme").onclick = () => {
 function runSearch() {
   const word = $("search").value.trim().toLocaleLowerCase();
   if (!word) return $("results").replaceChildren();
-  const found = entries.filter(e => ((e.mood || "") + " " + (e.body || "")).toLocaleLowerCase().includes(word))
+  const dates = e => {
+    const [y, m, d] = e.day.split("-");
+    const month = new Date(e.day + "T12:00").toLocaleString("en", { month: "long" });
+    return [e.day, nice(e.day), `${+d}/${+m}/${y}`, `${d}.${m}.${y}`, `${+d}.${+m}.${y}`, `${+d} ${month} ${y}`, `${month} ${+d} ${y}`].join(" ");
+  };
+  const found = entries.filter(e => [e.mood || "", e.body || "", dates(e)].join(" ").toLocaleLowerCase().includes(word))
     .sort((a, b) => b.day.localeCompare(a.day));
   $("results").replaceChildren(el("small", found.length + " found"), ...found.slice(0, 30).map(e => {
     const b = button(nice(e.day) + " · " + e.who + " · " + (e.mood || (e.body || "").slice(0, 40)), () => {
@@ -1517,16 +1657,17 @@ $("write").onclick = () => {
   restoreDraft();
   writing = true;
 };
+const gold = d => `<svg class="gold" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${d}"/></svg>`;
 const ICONS = {
-  today: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
-  calendar: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
-  bucket: "M4 6l2 2 3-4M4 14l2 2 3-4M12 7h8M12 15h8",
-  gallery: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01",
-  wishlist: "M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"
+  today: "M3 17L15 5l4 4L7 21H3zM16 4l2-2 4 4-2 2z",
+  calendar: "M3 5h18v16H3zM5 10v9h14v-9zM7 2h3v5H7zM14 2h3v5h-3zM8 12h3v3H8z",
+  bucket: "M2 5l3 3 5-6 2 2-7 8-5-5zM13 6h9v3h-9zM2 17l3 3 5-6 2 2-7 7-5-4zM13 17h9v3h-9z",
+  gallery: "M2 4h20v16H2zM4 18h16l-5-7-4 5-3-3zM7.5 7a2 2 0 100 4 2 2 0 000-4z",
+  wishlist: "M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.5 5.8 21l1.4-7L2 9.3l7-.8z"
 };
 document.querySelectorAll("[data-go]").forEach(b => {
   b.onclick = () => show(b.dataset.go);
-  b.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[b.dataset.go]}"/></svg>`);
+  b.insertAdjacentHTML("afterbegin", gold(ICONS[b.dataset.go]));
 });
 $("prev").onclick = () => { shown = new Date(shown.getFullYear(), shown.getMonth() - 1, 1); draw(); };
 $("next").onclick = () => { shown = new Date(shown.getFullYear(), shown.getMonth() + 1, 1); draw(); };
@@ -1682,10 +1823,23 @@ db.auth.getSession().then(({ data, error }) => {
 }).catch(error => console.warn("could not restore session:", error));
 $("saveBtn").onclick = async () => {
   const files = [...$("pics").files];
-  if (!editing && !$("text").value.trim() && !files.length && !face) return;
+  const clips = [...$("vids").files], links = linksFrom($("links").value);
+  if (clips.some(f => f.size > 50 * 1024 * 1024)) return alert("each video has to be under 50 mb. try a shorter clip.");
+  if (!editing && !$("text").value.trim() && !files.length && !clips.length && !links.length && !face) return;
   $("saveBtn").disabled = true;
   try {
-    const row = { who: $("who").value, mood: $("mood").value, body: $("text").value, face };
+    const row = { who: $("who").value, mood: $("mood").value, body: $("text").value, face, links };
+    const old = entries.find(e => e.id === editing)?.videos;
+    if (clips.length) {
+      $("saveBtn").textContent = "uploading video...";
+      row.videos = [];
+      for (const [n, file] of clips.entries()) {
+        const path = row.who + "/" + Date.now() + "-" + n + "." + (file.name.split(".").pop() || "mp4").toLowerCase();
+        const { error } = await db.storage.from("videos").upload(path, file, { contentType: file.type });
+        if (error) throw error;
+        row.videos.push(path);
+      }
+    }
     if (files.length) {
       row.pics = [];
       for (const file of files) row.pics.push(await shrink(file));
@@ -1693,6 +1847,7 @@ $("saveBtn").onclick = async () => {
     if (editing) {
       await run(db.from("entries").update(row).eq("id", editing));
       if (files.length) { invalidatePhoto(editing); photoCache.set(editing,row.pics); }
+      if (clips.length) await removeVideos(old);
     } else {
       row.day = picked = iso(new Date());
       shown = new Date();
@@ -1703,11 +1858,22 @@ $("saveBtn").onclick = async () => {
     }
     resetForm();
     load("entries");
-  } catch { alert("could not save. check your connection and use jpg or png pictures."); }
+  } catch (err) { alert("could not save: " + (err?.message || "check your connection and use jpg or png pictures.")); }
   $("saveBtn").disabled = false;
+  $("saveBtn").textContent = editing ? "save changes" : "save entry";
 };
-$("showPhotos").onclick = () => { bookmarkOnly = false; opened.clear(); draw(); };
-$("showBookmarks").onclick = () => { bookmarkOnly = true; opened.clear(); draw(); };
+$("showPhotos").onclick = () => { bookmarkOnly = allView = false; opened.clear(); draw(); };
+$("showBookmarks").onclick = () => { bookmarkOnly = true; allView = false; opened.clear(); draw(); };
+$("showAll").onclick = () => { bookmarkOnly = false; allView = true; opened.clear(); draw(); schedulePhotos(); };
+$("sort").onclick = () => {
+  oldest = !oldest;
+  $("sort").textContent = oldest ? "oldest first ↑" : "newest first ↓";
+  draw();
+};
+$("viewer").onclose = () => { $("viewerVideo").pause(); $("viewerVideo").removeAttribute("src"); };
+$("viewerClose").onclick = () => $("viewer").close();
+$("viewerJump").onclick = () => { $("viewer").close(); openGalleryEntry(viewing); };
+$("viewer").onclick = e => { if (e.target === $("viewer")) $("viewer").close(); };
 function editWish(item) {
   if (wishBusy) return;
   $("wishStatus").textContent = "";

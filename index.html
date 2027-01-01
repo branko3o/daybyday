@@ -444,6 +444,10 @@
   /* calendar rows stay the same height */
   #cal button, #cal button.has { height:44px; min-height:44px; max-height:44px; padding:0; overflow:hidden; line-height:1.15; }
   #cal button img, #cal img { display:inline-block; width:14px; height:14px; margin:0 1px; vertical-align:middle; }
+  .gallery-tabs { display:flex; }
+  .gallery-tabs button { flex:1 1 auto; min-width:0; white-space:nowrap; padding-left:4px; padding-right:4px; font-size:13px; font-weight:bold; }
+  /* tabs stay the same size whichever is selected */
+  nav button, nav button.on, .dark nav button, .dark nav button.on { flex:1 1 0; min-width:0; font-weight:bold; font-size:11px; border-width:1px; padding-left:0; padding-right:0; white-space:nowrap; transform:none; }
 </style>
 </head>
 <body>
@@ -468,8 +472,7 @@
         <div id="faces"></div>
         <input id="mood" placeholder="how did you feel?">
         <textarea id="text" placeholder="what happened today?"></textarea>
-        <label>add pictures <input id="pics" type="file" accept="image/*" multiple></label>
-        <label>add videos (50 mb max each) <input id="vids" type="file" accept="video/*" multiple></label>
+        <label>add file <input id="pics" type="file" accept="image/*,video/*" multiple></label>
         <input id="links" type="text" inputmode="url" autocapitalize="none" placeholder="add links (optional)">
         <button id="saveBtn">save entry</button>
         <small id="draftSync" class="wishlist-note" role="status"></small>
@@ -1147,6 +1150,7 @@ function draw() {
   const diaryView = tab === "today" || tab === "calendar" || savedView;
   $("showPhotos").setAttribute("aria-pressed", String(!bookmarkOnly && !allView));
   $("showAll").setAttribute("aria-pressed", String(allView));
+  $("sortLabel").textContent = allView ? entries.length + (entries.length === 1 ? " entry" : " entries") : bookmarkOnly ? "bookmarked memories" : "";
   $("showBookmarks").setAttribute("aria-pressed", String(bookmarkOnly));
   $("gallery").hidden = bookmarkOnly || allView;
   $("galleryMore").hidden = true;
@@ -1175,7 +1179,6 @@ function draw() {
   if (diaryView) {
   const list = (savedView ? myBookmarks : entries.filter(e => e.day === picked)).sort(recentFirst);
   if (savedView && oldest) list.reverse();
-  $("sortLabel").textContent = !savedView ? "" : allView ? list.length + (list.length === 1 ? " entry" : " entries") : "bookmarked memories";
   $("entries").replaceChildren(...(savedView ? [] : [el("p", nice(picked))]), ...list.map(e => {
     const box = el("div", "", "box");
     box.dataset.entryId = String(e.id);
@@ -1213,7 +1216,7 @@ function draw() {
     if (e.who === $("who").value) actions.append(menu(button("edit", () => {
       editing = e.id;
       $("who").value = e.who; $("mood").value = e.mood || ""; $("text").value = e.body || "";
-      $("pics").value = $("vids").value = "";
+      $("pics").value = "";
       $("links").value = (e.links || []).join(" ");
       pick(e.face || "");
       $("formTitle").textContent = "edit entry from " + nice(e.day);
@@ -1564,7 +1567,7 @@ async function syncDraft(owner) {
   }
 }
 function resetForm() {
-  $("vids").value = $("links").value = "";
+  $("links").value = "";
   editing = null;
   writing = false;
   $("form").hidden = true;
@@ -1822,8 +1825,9 @@ db.auth.getSession().then(({ data, error }) => {
   if (user && NAMES.map(emailFor).includes(user.email)) open_(user);
 }).catch(error => console.warn("could not restore session:", error));
 $("saveBtn").onclick = async () => {
-  const files = [...$("pics").files];
-  const clips = [...$("vids").files], links = linksFrom($("links").value);
+  const chosen = [...$("pics").files];
+  const files = chosen.filter(f => !f.type.startsWith("video/"));
+  const clips = chosen.filter(f => f.type.startsWith("video/")), links = linksFrom($("links").value);
   if (clips.some(f => f.size > 50 * 1024 * 1024)) return alert("each video has to be under 50 mb. try a shorter clip.");
   if (!editing && !$("text").value.trim() && !files.length && !clips.length && !links.length && !face) return;
   $("saveBtn").disabled = true;

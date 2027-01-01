@@ -464,6 +464,14 @@
   #top #gear > div select { width:auto; margin:0; padding:0; font-size:13px; color:inherit; }
   #top #gear > div button, .dark #top #gear > div button { display:block; width:100%; min-width:0; min-height:40px; height:40px; margin:0; padding:0 12px; text-align:left; font:13px Verdana,sans-serif; background:none; border:0; border-radius:8px; box-shadow:none; color:inherit; text-decoration:none; }
   #top #gear > div button:hover { background:#9c153022; }
+  /* even bucket list cards */
+  #goals .box { position:relative; min-height:96px; margin-top:10px; padding:14px; display:flex; flex-direction:column; justify-content:center; white-space:normal; }
+  #goals .box > details:not([open]) { position:absolute; top:10px; right:8px; margin:0; }
+  #goals .box b { line-height:1.3; padding-right:32px; }
+  #goals .box .row { margin-top:12px; }
+  #goals .box .row b { font:12px Verdana,sans-serif; min-width:38px; text-align:right; }
+  #goals .box > :empty { display:none; }
+  #goals progress { height:10px; }
 </style>
 </head>
 <body>
@@ -1147,13 +1155,35 @@ const unreadOf = e => [
   ...comments.filter(c => c.entry_id === e.id && c.who !== $("who").value).map(c => "c" + c.id),
   ...(e.who === $("who").value ? (e.hearts || []).filter(n => n !== e.who).map(n => "h" + e.id + n) : [])
 ].filter(k => seen && !seen.has(k));
-function saveSeen() { try { localStorage.setItem(seenKey(), JSON.stringify([...seen])); } catch {} }
+function keepSeen() { try { localStorage.setItem(seenKey(), JSON.stringify([...seen])); } catch {} }
+let seenTimer, firstVisit = false;
+function saveSeen() { keepSeen(); clearTimeout(seenTimer); seenTimer = setTimeout(syncSeen, 400); }
+async function syncSeen() {
+  if (!seen) return;
+  const who = $("who").value;
+  const { data, error } = await db.from("reads").select("seen,forget").eq("who", who);
+  if (error) return console.warn("could not sync read marks:", error.message);
+  const row = data?.[0], server = row?.seen || [], forget = row?.forget || [];
+  const before = seen.size;
+  // a new device takes the shared list instead of calling everything read
+  if (firstVisit && server.length) seen = new Set(server);
+  firstVisit = false;
+  server.forEach(k => seen.add(k));
+  forget.forEach(k => seen.delete(k));
+  keepSeen();
+  if (forget.length || seen.size !== server.length) {
+    const { error: failed } = await db.from("reads").upsert({ who, seen: [...seen], forget: [] });
+    if (failed) console.warn("could not save read marks:", failed.message);
+  }
+  if (seen.size !== before || forget.length) draw();
+}
 function initSeen() {
   if (seen || !entriesReady) return;
   queueMicrotask(loadNewWishes);
   try { const raw = localStorage.getItem(seenKey()); if (raw) seen = new Set(JSON.parse(raw)); } catch {}
   // first visit on this device: everything already there counts as read
-  if (!seen) { seen = new Set([...entries.map(e => "e" + e.id), ...comments.map(c => "c" + c.id)]); saveSeen(); }
+  if (!seen) { seen = new Set([...entries.map(e => "e" + e.id), ...comments.map(c => "c" + c.id)]); firstVisit = true; keepSeen(); }
+  queueMicrotask(syncSeen);
 }
 function markRead(e, box) {
   const keys = unreadOf(e);
@@ -1397,7 +1427,7 @@ function draw() {
       row.append(bar, el("span", done + "/" + total));
       return row;
     };
-    if (total > 1 || items.length) preview.append(progressRow());
+    preview.append(progressRow());
     const itemCheck = (item, n) => goalCheck(item.d, "complete " + item.t, "goal-check",
       checked => save(items.map((i, k) => k === n ? markItem(i,checked) : i), 0));
     items.forEach((item, n) => {
@@ -1429,7 +1459,7 @@ function draw() {
     name.setAttribute("aria-label", "goal name");
     name.oninput = () => goalDrafts.set(g.id, { ...goalDrafts.get(g.id), title: name.value });
     tools.append(el("h3", "edit bucket list item"), name);
-    if (total > 1 || items.length) {
+    {
       const row = progressRow();
       if (!items.length) row.append(button("-", () => save(items, Math.max(0, done - 1))),
         button("+", () => save(items, Math.min(total, done + 1))));
@@ -1764,7 +1794,7 @@ function drawMissed() {
   });
   $("missed").replaceChildren(el("h2", "what you missed"), ...rows, ...added, all);
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden && seen && !$("app").hidden) loadNewWishes(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && seen && !$("app").hidden) { loadNewWishes(); syncSeen(); } });
 $("notify").onclick = async () => {
   if (!("PushManager" in window)) return alert("on iphone, add the site to your home screen and open it from there.");
   try {
@@ -1928,6 +1958,7 @@ try {
     .on("postgres_changes", { event: "*", schema: "public" }, payload => {
       if ($("app").hidden) return;
       if ([BOOKMARK_TABLE,DRAFT_TABLE].includes(payload.table)) { queueSync(400); return; }
+      if (payload.table === "reads") { syncSeen(); return; }
       if (payload.table === WISH_TABLE) { loadNewWishes(); if (tab === "wishlist") loadWishlist(); return; }
       if (payload.table === "entries") {
         const row = payload.new || {};

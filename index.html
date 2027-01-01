@@ -358,6 +358,22 @@
   .dark #cal button.sel { outline-color:#f6d9a8; }
   .dark nav button.on, .dark .gallery-tabs button[aria-pressed="true"], .dark #goals .goal-edit[open] > summary { background:#f6d9a8; color:#4d0613; }
   .dark details div button, .dark #entries .comment .comment-delete, .dark #goals .goal-tools button.link { background:none; color:#ff9aa9; }
+  #top { display:flex; justify-content:flex-end; }
+  #top details { float:none; margin:0; }
+  #top summary { color:#f6d9a8; font-size:24px; }
+  #top details div { min-width:180px; gap:6px; padding:8px; color:#2b0b10; text-align:left; }
+  .dark #top details div { color:#f1e3dc; }
+  #top details div button { text-decoration:none; text-align:left; min-height:36px; }
+  #top #backup { font-size:inherit; padding:4px 7px; }
+  #search { width:100%; }
+  #results .result { display:block; width:100%; text-align:left; margin-top:6px; background:none; color:inherit; border:1px solid var(--line); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .wrap { position:relative; }
+  #top { position:absolute; right:0; top:0; z-index:6; margin:0; }
+  .wrap h1 { margin-bottom:14px; }
+  #top details div { z-index:7; }
+  .head details { order:2; margin-left:0; }
+  .head small { order:1; margin-left:auto; }
+  #cal button img { width:17px; height:17px; }
 </style>
 </head>
 <body>
@@ -365,7 +381,7 @@
 <aside id="memoryRight" class="memory-wall" aria-label="Diary photos from earlier days" hidden></aside>
 <div class="wrap">
   <h1>day by day</h1>
-  <div id="top" hidden><label>logged in as <select id="who" disabled></select></label> <button id="theme" type="button">dark</button> <button id="backup" type="button">backup</button> <button id="notify" type="button">notifications</button> <button id="logout" type="button">log out</button></div>
+  <div id="top" hidden><details id="gear"><summary aria-label="settings">⚙</summary><div><label>logged in as <select id="who" disabled></select></label><button id="theme" type="button">dark</button><button id="backup" type="button">backup</button><button id="notify" type="button">notifications</button><button id="logout" type="button">log out</button></div></details></div>
   <section id="login">
     <input id="code" type="password" placeholder="your password" autocomplete="current-password">
     <button id="loginBtn" type="button" disabled>enter</button>
@@ -386,6 +402,7 @@
         <small id="draftSync" class="wishlist-note" role="status"></small>
         <button id="cancel" hidden>cancel editing</button>
       </section>
+      <section data-tab="calendar"><input id="search" type="search" placeholder="search entries by word"><div id="results"></div></section>
       <section data-tab="calendar">
       <h2>our calendar <small id="countdown"></small></h2>
       <div class="nav"><button id="prev">&lt;&lt;</button><b id="month"></b><button id="next">&gt;&gt;</button></div>
@@ -1463,6 +1480,23 @@ $("theme").onclick = () => {
   setTheme(dark);
   try { localStorage.setItem("day-by-day:theme", dark ? "dark" : "light"); } catch {}
 };
+function runSearch() {
+  const word = $("search").value.trim().toLocaleLowerCase();
+  if (!word) return $("results").replaceChildren();
+  const found = entries.filter(e => ((e.mood || "") + " " + (e.body || "")).toLocaleLowerCase().includes(word))
+    .sort((a, b) => b.day.localeCompare(a.day));
+  $("results").replaceChildren(el("small", found.length + " found"), ...found.slice(0, 30).map(e => {
+    const b = button(nice(e.day) + " · " + e.who + " · " + (e.mood || (e.body || "").slice(0, 40)), () => {
+      $("search").value = "";
+      $("results").replaceChildren();
+      openGalleryEntry(e);
+    });
+    b.className = "result";
+    return b;
+  }));
+}
+$("search").oninput = runSearch;
+document.addEventListener("click", e => { if (!$("gear").contains(e.target)) $("gear").open = false; });
 $("notify").onclick = async () => {
   if (!("PushManager" in window)) return alert("on iphone, add the site to your home screen and open it from there.");
   try {

@@ -1155,6 +1155,9 @@ let seen = null, pendingEntry = new URLSearchParams(location.search).get("entry"
 const unreadOf = e => [
   ...(e.who === $("who").value ? [] : ["e" + e.id]),
   ...comments.filter(c => c.entry_id === e.id && c.who !== $("who").value).map(c => "c" + c.id),
+  // likes on your own comments: "l" + comment id + ":" + name
+  ...comments.filter(c => c.entry_id === e.id && c.who === $("who").value)
+    .flatMap(c => (c.likes || []).filter(n => n !== c.who).map(n => "l" + c.id + ":" + n)),
   ...(e.who === $("who").value ? (e.hearts || []).filter(n => n !== e.who).map(n => "h" + e.id + n) : [])
 ].filter(k => seen && !seen.has(k));
 function keepSeen() { try { localStorage.setItem(seenKey(), JSON.stringify([...seen])); } catch {} }
@@ -1789,6 +1792,8 @@ function drawMissed() {
     const likers = keys.filter(k => k[0] === "h").map(k => k.slice(("h" + e.id).length));
     if (c) said.push(c + (c === 1 ? " new comment" : " new comments"));
     if (likers.length) said.push(likers.join(", ") + " liked your entry");
+    const fans = [...new Set(keys.filter(k => k[0] === "l").map(k => k.split(":")[1]))];
+    if (fans.length) said.push(fans.join(", ") + " liked your comment");
     const b = button(said.join(" · ") + " · " + nice(e.day), () => openGalleryEntry(e));
     b.className = "result";
     return b;

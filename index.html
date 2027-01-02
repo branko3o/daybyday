@@ -472,6 +472,9 @@
   #goals .box .row b { font:12px Verdana,sans-serif; min-width:38px; text-align:right; }
   #goals .box > :empty { display:none; }
   #goals progress { height:10px; }
+  #entries .comment .comment-like, .dark #entries .comment .comment-like { display:inline-block; width:auto; min-width:28px; min-height:24px; height:auto; margin:2px 0 0; padding:2px 4px; background:none; border:0; box-shadow:none; color:#b51d38; font-size:13px; line-height:1; }
+  .dark #entries .comment .comment-like { color:#ff9aa9; }
+  #entries .comment .comment-delete { display:inline-block; float:right; margin:6px 0 0 14px; }
 </style>
 </head>
 <body>
@@ -615,9 +618,8 @@ const VAPID_PUBLIC = "BARCohdW1xyQPWshBN4AK2Tfyyacv3GEQpX5okSEQnQsSw29xpPnuTo8T-
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(e => console.warn("service worker:", e));
   navigator.serviceWorker.addEventListener("message", event => {
-    if (!event.data?.entry) return;
-    pendingEntry = event.data.entry;
-    if (!$("app").hidden) load("entries", "comments").catch(e => console.warn(e));
+    if (event.data?.entry) pendingEntry = event.data.entry;
+    catchUp();
   });
 }
 const NAMES = ["branko", "ipek"];
@@ -1330,6 +1332,16 @@ function draw() {
         del.className = "comment-delete";
         bubble.append(del);
       }
+      const likes = c.likes || [];
+      const like = button((likes.includes($("who").value) ? "♥" : "♡") + (likes.length ? " " + likes.length : ""), async () => {
+        await run(db.rpc("toggle_like", { comment: c.id }));
+        load("comments");
+      });
+      like.className = "comment-like";
+      like.setAttribute("aria-label", "like comment");
+      like.setAttribute("aria-pressed", likes.includes($("who").value));
+      if (likes.length) like.title = likes.join(", ");
+      bubble.append(like);
       box.append(bubble);
     }
     const input = el("input");
@@ -2118,6 +2130,20 @@ function refreshPersonal() {
 }
 window.addEventListener("focus", refreshPersonal);
 window.addEventListener("online", refreshPersonal);
+let catchTimer;
+function catchUp() {
+  clearTimeout(catchTimer);
+  catchTimer = setTimeout(async () => {
+    if ($("app").hidden) return;
+    try { await load(); loadNewWishes(); syncSeen(); if (tab === "wishlist") loadWishlist(); }
+    catch (e) { console.warn("could not refresh:", e); catchTimer = setTimeout(catchUp, 3000); }
+  }, 300);
+}
+// iphone pauses the app in the background, so live updates get missed
+document.addEventListener("visibilitychange", () => { if (!document.hidden) catchUp(); });
+window.addEventListener("pageshow", catchUp);
+window.addEventListener("focus", catchUp);
+window.addEventListener("online", catchUp);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshPersonal(); else saveDraft(); });
 // Low-cost refresh while the page is open, including projects without Realtime enabled.
 setInterval(() => { if (!document.hidden && !$("app").hidden) queueSync(0); }, 20000);

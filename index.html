@@ -480,6 +480,8 @@
   #entries .comment { display:flow-root; }
   .like-badge { position:absolute; bottom:-10px; right:10px; padding:1px 7px; border-radius:99px; background:#fff; color:#d0143a; font-size:12px; line-height:16px; box-shadow:0 1px 4px #0004; }
   .dark .like-badge { background:#2a1419; color:#ff7d92; }
+  /* no replay of the fade when something updates */
+  #entries .box .body, #entries .box .comment { animation:none !important; }
 </style>
 </head>
 <body>
@@ -689,6 +691,7 @@ const videoUrls = new Map();
 function videoEl(path) {
   const v = document.createElement("video");
   v.playsInline = true; v.preload = "metadata";
+  v.dataset.path = path;
   if (!videoUrls.has(path)) videoUrls.set(path, db.storage.from("videos").createSignedUrl(path, 604800)
     .then(({ data, error }) => { if (error) throw error; return data.signedUrl; }));
   videoUrls.get(path).then(url => v.src = url + "#t=0.1").catch(() => videoUrls.delete(path));
@@ -914,6 +917,7 @@ function menu(...buttons) {
 }
 let tab = "today", writing = false;
 function show(t) {
+  clearTimeout(settle); $("entries").style.minHeight = "";
   if (t !== "bucket") openGoals.clear();
   if (t === "gallery" && tab !== "gallery") galleryLimit = 60;
   failedPhotos.clear();
@@ -1211,7 +1215,21 @@ function goPending() {
   openGalleryEntry(entry);
 }
 const goalDrafts = new Map();
+// redraw without jumping: keep the scroll position and the already loaded media
+let settle;
 function draw() {
+  const box = $("entries"), y = window.scrollY;
+  const key = m => m.tagName + (m.dataset.path || m.getAttribute("src") || "");
+  const media = new Map();
+  box.querySelectorAll("img, video").forEach(m => { const k = key(m); media.set(k, [...(media.get(k) || []), m]); });
+  box.style.minHeight = box.offsetHeight + "px";
+  drawAll();
+  box.querySelectorAll("img, video").forEach(m => { const old = media.get(key(m))?.shift(); if (old && old !== m) m.replaceWith(old); });
+  window.scrollTo({ top: y, behavior: "instant" });
+  clearTimeout(settle);
+  settle = setTimeout(() => box.style.minHeight = "", 600);
+}
+function drawAll() {
   initSeen();
   queueMicrotask(drawMissed);
   const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
